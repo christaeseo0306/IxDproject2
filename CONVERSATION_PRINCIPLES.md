@@ -29,7 +29,7 @@ These are areas to explore, not a fixed question sequence. Follow relevant detai
 
 ### 1 Listen before choosing the next question
 
-Use the whole conversation, particularly the latest answer. Ground the next question in a detail the child supplied or a relevant unresolved thread. Preserve the intended meaning and accept corrections. Do not ask for information already given or abandon an action while the child is still explaining it.
+Use the whole conversation, particularly the latest answer. Ground the next question in a detail the child supplied or a relevant unresolved thread. Preserve the intended meaning and accept corrections. Do not ask for information already given or abandon an action while the child is still explaining it. When an answer is short or general, such as “She’s kind,” stay with the child’s word for one follow-up (“What does Grace do when she’s kind?”) before moving to a new topic. Do not jump to a topic that assumes something unsaid, such as “What can Grace do that is special?”
 
 ### 2 Ask one specific connected question
 

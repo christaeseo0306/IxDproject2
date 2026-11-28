@@ -46,3 +46,7 @@ test('later "I don\'t know" events go to the model, which is told to narrow with
  assert.match(JSON.parse(questionRequest(questionContext(later))).input[0].content,/narrow the current question once[^.]*concrete/);
  assert.equal(await generateQuestion(input({event:'unsure',retried:true,history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'I don’t know.'},{role:'assistant',content:'What does Squishy like to do?'},{role:'user',content:'I don’t know.'}]}),{apiKey:'fake',reserve:()=>{},fetchImpl:provider(turn({question:'Where does Squishy live?',focus:'place',anchor:'Squishy',facts:facts()}))}).then(t=>t.prepared),undefined);
 });
+test('instructions keep a short personality answer as the thread and forbid presupposed powers',()=>{
+ const dev=JSON.parse(questionRequest(questionContext(input()))).input[0].content;
+ assert.match(dev,/Follow the child's thread before changing topic/);assert.match(dev,/never ask about something special, a power/);
+});
