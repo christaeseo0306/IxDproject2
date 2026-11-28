@@ -10,16 +10,16 @@
 
 ## Rehearse with the fictional sample
 
-On the iPad, choose **For grown-ups → Start sketch demo with sample answers**. Capture the sample object, draw on it, select Finish and give it a name. The iPad presents the working surface; the TV presents the corresponding instruction and character.
+On the iPad, choose **For grown-ups → Start sketch demo with sample answers**. Capture the sample object, confirm the cutout and give it a name. Answer the opening question (“What is [name] like?”), then draw on the character and select Finish. The iPad presents the working surface; the TV presents the corresponding instruction and character.
 
-The conversation uses **Use sample answer → Keep it** to confirm each fictional answer. Watch the TV acknowledge it. Continue manually or wait for the acknowledgment to finish. Build the World covers personality, ability/goal and the setting. The child then taps **Let’s start** to enter Make the Story. The sample reaches a child-authored ending in seven questions.
+The conversation uses **Use sample answer → Keep it** to confirm each fictional answer. Watch the TV acknowledge it. Continue manually or wait for the acknowledgment to finish. Build the World covers personality, then drawing, then ability/goal and the setting. The child then taps **Let’s start** to enter Make the Story. The sample reaches a child-authored ending in seven questions.
 
 Keep the story and open its preview. Next/back controls remain on the iPad and turn the pages on the TV. The TV has no child controls.
 
 ## Exercise alternatives
 
 - **Hear again:** replays the question from the TV, not the iPad.
-- **I don’t know yet:** rephrases once, then skips; both presentations count toward the eight-question limit.
+- **I don’t know yet:** asks one narrower version of the question, then skips (on the opening question, the skip leads to drawing); both presentations count toward the eight-question limit.
 - **Type instead:** confirm the entered words before they are added to the shared story.
 - **Pause / resume:** the TV pauses with the child; recording stops.
 - **Refresh:** each tab reconnects to its session and restores confirmed work. Unsent voice answers and drawing strokes that have not been finished can be lost on refresh.

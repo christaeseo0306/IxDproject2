@@ -24,3 +24,9 @@ for(const kind of ['memory','D1']){
  test(kind+': ending deletes shared content and expired rooms deny access',async()=>{const c=setup();let p=await paired(c);await c.call(p.tv.code,{method:'DELETE',auth:p.ipad.token});assert.equal((await c.call(p.tv.code,{auth:p.tv.token})).status,410);p=await paired(c);c.tick(3600001);assert.equal((await c.call(p.tv.code,{auth:p.tv.token})).status,410);});
  test(kind+': untrusted origins, external image URLs and unknown screens are rejected',async()=>{const c=setup(),{tv,ipad}=await paired(c);assert.equal((await c.call('create',{method:'POST',origin:'https://other.test',body:{}})).status,403);for(const state of [{...snapshot,character:'https://other.test/tracker.png'},{...snapshot,screen:'unknown'}])assert.equal((await c.call(tv.code,{method:'PUT',auth:ipad.token,body:{revision:0,state}})).status,400);});
 }
+test('a paired refresh remembers whether the character has been drawn',async()=>{
+ const {cleanSnapshot}=await import('../server/pair-api.mjs');
+ const drawn=cleanSnapshot({screen:'conversation',story:{name:'Mimi',key:'goal',count:2,drawn:true,facts:{character:'She is funny'}}});
+ assert.equal(drawn.story.drawn,true);
+ assert.equal(cleanSnapshot({screen:'draw',story:{key:'character',count:1}}).story.drawn,false);
+});

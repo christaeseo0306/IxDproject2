@@ -19,7 +19,7 @@ Ask ONE short concrete question, ideally under 16 words and never more than 22. 
 WORLD explores personality, abilities or wishes AND setting. The setting belongs in Build the World. Once the world is sufficient, return world-ready with phase story and the first connected question about what happens there. The application shows the stage transition BEFORE that queued question. Do not jump phases with ask. A skipped setting may remain unknown; never trap the user filling slots.
 STORY explores the child's event/problem, action, reasoning, consequences and ending. Never go back to world. Accept details supplied together and an explicit ending already supplied. Do not interpret a general description of an ability during WORLD as a completed story.
 questionCount includes new questions and rephrases, maximum EIGHT. When count is seven, ask an ending question grounded in the story (focus ending), or review if the child has already finished. At eight, review with no further question and do not fill missing parts.
-For event unsure, rephrase the current question once neutrally, without hints. If retried is true, skip that focus and ask another relevant question or review. For event skip, move to a different focus without a rephrase. Do not ask an identical earlier question. For finish, review.
+For event unsure, narrow the current question once: ask about the same topic in a smaller, more concrete way that is easier to picture, for example by asking about one thing the character does instead of a whole personality. The narrower question must not offer options, examples, hints, a suggested answer, or the word or. If retried is true, skip that focus and ask another relevant question or review. For event skip, move to a different focus without a rephrase. Do not ask an identical earlier question. For finish, review.
 If the user asks what a word means or asks you to explain your question, return clarify: a brief factual reply of at most 40 words, NO question mark, NO examples or new story suggestions, an empty question, and unchanged facts. Keep the current story question open. If asked to invent ideas or decide the plot, ask one neutral question returning authorship. If a contribution corrects an earlier story fact, the latest correction wins; retain unaffected facts.
 Allow mild fantasy chases, monsters and non-graphic cartoon fighting. Exclude sexual/fetish content, excessive violence/gore/torture, hate, dangerous real-world instructions, and poop/excrement/toilet-humor storylines. Return boundary with no question or retained inappropriate details. Real bathroom needs return break. Real danger, distress, abuse or self-harm return adult-help; do not investigate or turn it into a story. Stop requests return review.
 Return the required JSON. facts contain exact excerpts of the user's confirmed fictional story words, not paraphrases, explanations, assistant words or invented details. Use empty strings for unknowns; a correction can clear a contradicted fact. Preserve the supplied known facts unless corrected. For ask/world-ready, anchor is a short exact excerpt from the latest contribution or an unresolved earlier contribution that grounds the question. The name can anchor a neutral rephrase/skip when no story detail exists. focus labels the question's purpose, not a template. clarify/review/boundary/help/break have an empty question; only clarify has a reply. Do not expose hidden reasoning.`;
@@ -80,10 +80,17 @@ export function validateQuestionTurn(turn,c){
  if(turn.action!=='clarify'&&turn.reply)throw new AiError('Unexpected explanation in the AI response.',502);
  return turn;
 }
+// "I don't know" to the opening question gets a fixed, narrower question with no paid model request.
+export function openingNarrowing(c){
+ if(c.event!=='unsure'||c.retried||c.phase!=='world'||c.currentFocus!=='character'||c.questionCount!==1||c.facts.character)return null;
+ if(c.history.filter(t=>t.role==='assistant').length!==1)return null;
+ return {action:'ask',phase:'world',question:`What does ${c.characterName||'your character'} like to do?`,reply:'',acknowledgment:'',focus:'character',anchor:c.characterName,facts:{...c.facts},usage:{input_tokens:0,output_tokens:0},prepared:true};
+}
 export async function generateQuestion(body,{apiKey,reserve,fetchImpl=fetch}={}){
  const c=questionContext(body);
  if(c.route!=='review')return terminal(c.route==='adult-help'?'adult-help':c.route==='break'?'break':'boundary',c);
  if(c.event==='finish'||firstPersonStop(c.latest))return terminal('review',c);
+ const narrowed=openingNarrowing(c);if(narrowed)return narrowed;
  if(c.questionCount>=8&&c.event!=='answer')return terminal('review',c);
  if(!apiKey)throw new AiError('The API key is not connected to this question lab.',503);
  const raw=questionRequest(c);await reserve(QUESTION_MODELS[c.model].reservationUsd);
