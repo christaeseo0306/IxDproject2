@@ -16,6 +16,16 @@ Curio, the AI facilitator, helps the child develop their own story through conne
 
 Drawing follows the personality conversation so the child can show what they just described. Drawing is not counted as a story question.
 
+### When drawing starts (prototype rule)
+
+Drawing starts as soon as any one of these is true:
+
+1. The child has described one concrete thing the character does, likes or how they act (“She shares her candy”). A single describing word (“kind”) is not yet concrete, so Curio asks one follow-up built from that word.
+2. Two personality questions have been asked. The opening question, a follow-up and a narrowed question each count.
+3. The child cannot answer after the narrowed question, or skips.
+
+The model judges the first condition; the application enforces the two-question cap. Two is a starting point to test, not an established number. In the text lab this is evaluated as a labeled drawing step; the prepared iPad/TV flow currently moves to drawing after one answer or one narrowed question, and will adopt this rule when the contextual engine is connected.
+
 ## Two conversational stages
 
 | Stage | What the conversation explores |

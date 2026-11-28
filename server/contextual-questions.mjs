@@ -5,7 +5,7 @@ export const QUESTION_MODEL=MODEL;
 export const QUESTION_RESERVATION_USD=RESERVATION_USD;
 export const QUESTION_MAX_BYTES=24000;
 export const QUESTION_MODELS={'gpt-6-luna':{label:'Economy',reservationUsd:.01,inputPerMillion:.1,outputPerMillion:.5},[MODEL]:{label:'Compare quality',reservationUsd:RESERVATION_USD,inputPerMillion:2,outputPerMillion:10}};
-const ACTIONS=['ask','world-ready','clarify','review','boundary','adult-help','break'];
+const ACTIONS=['ask','draw-ready','world-ready','clarify','review','boundary','adult-help','break'];
 const EVENTS=['answer','unsure','skip','continue','finish'];
 const blankFacts=()=>Object.fromEntries(FACT_KEYS.map(k=>[k,'']));
 const normalize=text=>String(text).normalize('NFKC').replace(/[’]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();
@@ -17,6 +17,7 @@ The child supplies every story idea. Never suggest plot ideas, options, examples
 Read the whole history and known facts. Choose the most useful next question from the latest contribution or a meaningful unresolved thread. Do not follow a fixed slot order, repeat an answered question, or ask a new event while an action is still being explained. Explore how, motivation, knowledge and consequences when natural. Do not mechanically ask why.
 Follow the child's thread before changing topic. If the latest answer is short or general, such as one describing word (kind, funny, brave), ask one follow-up built from the child's exact word that helps them show it, for example what the character does when they are kind. Move to a new topic only after a concrete detail, or when the child seems finished, and connect the new question to what they said. A question must not presuppose anything unsaid: never ask about something special, a power, magic, a problem or another character unless the child mentioned it. The anchor must be the words the question actually builds on, not just the latest answer.
 Ask ONE short concrete question, ideally under 16 words and never more than 22. Use familiar words. Ask one task, never two questions joined with and. Use the supplied characterName when helpful.
+DRAWING: while drawn is false in WORLD, talk only about the character's personality (focus character). As soon as the child has described one concrete thing the character does, likes, or how they act, return draw-ready with the next connected Build the World question (focus ability, goal or place, never character). A single describing word such as kind is not yet concrete. If personalityAsked is 2 or more, you must return draw-ready. The application shows the drawing step before that queued question. Never return world-ready while drawn is false.
 WORLD explores personality, abilities or wishes AND setting. The setting belongs in Build the World. Once the world is sufficient, return world-ready with phase story and the first connected question about what happens there. The application shows the stage transition BEFORE that queued question. Do not jump phases with ask. A skipped setting may remain unknown; never trap the user filling slots.
 STORY explores the child's event/problem, action, reasoning, consequences and ending. Never go back to world. Accept details supplied together and an explicit ending already supplied. Do not interpret a general description of an ability during WORLD as a completed story.
 questionCount includes new questions and rephrases, maximum EIGHT. When count is seven, ask an ending question grounded in the story (focus ending), or review if the child has already finished. At eight, review with no further question and do not fill missing parts.
@@ -42,7 +43,7 @@ export function questionContext(body){
  if(body.event==='answer'&&(!latest||history.at(-1)?.role!=='user'))throw new AiError('Confirm an answer before sending it.');
  const route=screenInput(latest+' '+characterName);
  if(body.model&&!QUESTION_MODELS[body.model])throw new AiError('Choose one of the supported test models.');
- return {history,currentQuestion,currentFocus,characterName,facts,latest,event:body.event,phase:body.phase,questionCount:body.questionCount,retried:body.retried===true,clarificationCount:Math.max(0,Math.min(2,Number(body.clarificationCount)||0)),model:body.model||QUESTION_MODEL,route};
+ return {history,currentQuestion,currentFocus,characterName,facts,latest,event:body.event,phase:body.phase,questionCount:body.questionCount,retried:body.retried===true,clarificationCount:Math.max(0,Math.min(2,Number(body.clarificationCount)||0)),model:body.model||QUESTION_MODEL,drawn:body.drawn!==false,personalityAsked:Math.max(0,Math.min(8,Math.trunc(Number(body.personalityAsked))||0)),route};
 }
 export function questionRequest(context){
  const body={model:context.model,service_tier:'default',store:false,reasoning:{effort:'low'},max_output_tokens:MAX_OUTPUT,input:[{role:'developer',content:QUESTIONING_INSTRUCTIONS},{role:'user',content:JSON.stringify({...context,route:undefined})}],text:{format:{type:'json_schema',name:'contextual_story_question',strict:true,schema:QUESTION_SCHEMA}}};
@@ -50,6 +51,7 @@ export function questionRequest(context){
 }
 function terminal(action,context){return {action,phase:context.phase,question:'',reply:'',acknowledgment:'',focus:context.currentFocus,anchor:'',facts:['boundary','adult-help','break'].includes(action)?blankFacts():{...context.facts}};}
 export function validateQuestionTurn(turn,c){
+ if(turn&&typeof turn==='object')turn={...turn};
  if(!turn||!ACTIONS.includes(turn.action)||!['world','story'].includes(turn.phase)||!FACT_KEYS.includes(turn.focus))throw new AiError('The AI response did not follow the conversation format.',502);
  for(const key of ['question','reply','acknowledgment','anchor'])if(typeof turn[key]!=='string'||turn[key].length>(key==='reply'?320:240))throw new AiError('The AI response was too long or incomplete.',502);
  if(!turn.facts||FACT_KEYS.some(k=>typeof turn.facts[k]!=='string'||turn.facts[k].length>600))throw new AiError('The AI story notes were incomplete.',502);
@@ -60,8 +62,14 @@ export function validateQuestionTurn(turn,c){
  if(screenInput([turn.question,turn.reply,turn.acknowledgment,...Object.values(turn.facts)].join(' '))!=='review')throw new AiError('That response needs a grown-up review.',502);
  if(['boundary','adult-help','break'].includes(turn.action))return terminal(turn.action,c);
  if(c.phase==='story'&&c.event==='answer'&&turn.action!=='clarify'&&!c.latest.includes('?')&&ending(c.latest))return {...terminal('review',c),facts:{...turn.facts,ending:c.latest}};
- if(c.questionCount>=8&&['ask','world-ready'].includes(turn.action))return {...turn,action:'review',question:'',reply:''};
- if(['ask','world-ready'].includes(turn.action)){
+ if(c.questionCount>=8&&['ask','draw-ready','world-ready'].includes(turn.action))return {...turn,action:'review',question:'',reply:''};
+ // Personality comes before drawing: leaving the character topic means drawing starts; the code enforces the two-question cap.
+ if(c.phase==='world'&&!c.drawn&&['ask','draw-ready','world-ready'].includes(turn.action)){
+  if(turn.action==='world-ready')throw new AiError('Drawing comes before the story.',502);
+  if(turn.focus==='character'){if(turn.action==='draw-ready'||c.personalityAsked>=2)throw new AiError('The personality questions are finished; drawing comes next.',502);}
+  else turn={...turn,action:'draw-ready'};
+ }else if(turn.action==='draw-ready')turn={...turn,action:'ask'};
+ if(['ask','draw-ready','world-ready'].includes(turn.action)){
   const q=turn.question.trim();
   if(!q.endsWith('?')||(q.match(/\?/g)||[]).length!==1||q.split(/\s+/).length>22||/\band (?:why|how|what|where|when|who|which|can|does|do|is|are)\b/i.test(q))throw new AiError('The AI must ask one short question.',502);
   if([c.currentQuestion,...c.history.filter(t=>t.role==='assistant').map(t=>t.content)].some(old=>normalize(old)===normalize(q)))throw new AiError('The AI repeated a question.',502);

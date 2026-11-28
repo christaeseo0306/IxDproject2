@@ -50,3 +50,22 @@ test('instructions keep a short personality answer as the thread and forbid pres
  const dev=JSON.parse(questionRequest(questionContext(input()))).input[0].content;
  assert.match(dev,/Follow the child's thread before changing topic/);assert.match(dev,/never ask about something special, a power/);
 });
+test('before drawing: a personality follow-up is allowed once, then the cap forces drawing',()=>{
+ const base={drawn:false,history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'She is kind'}]};
+ const follow=turn({question:'What does Squishy do when she is kind?',focus:'character',anchor:'kind',facts:facts({character:'kind'})});
+ assert.equal(validateQuestionTurn(follow,questionContext(input({...base,personalityAsked:1}))).action,'ask');
+ assert.throws(()=>validateQuestionTurn(follow,questionContext(input({...base,personalityAsked:2}))),/drawing comes next/);
+});
+test('leaving the personality topic before drawing becomes draw-ready; after drawing it is a normal question',()=>{
+ const h={history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'She shares her candy'}]};
+ const next=turn({question:'Where does Squishy live?',focus:'place',anchor:'Squishy',facts:facts({character:'She shares her candy'})});
+ assert.equal(validateQuestionTurn(next,questionContext(input({...h,drawn:false,personalityAsked:1}))).action,'draw-ready');
+ assert.equal(validateQuestionTurn({...next,action:'draw-ready'},questionContext(input({...h,drawn:true}))).action,'ask');
+ assert.throws(()=>validateQuestionTurn({...next,action:'world-ready',phase:'story',facts:facts({place:'She shares her candy'})},questionContext(input({...h,drawn:false}))),/Drawing comes before/);
+ assert.throws(()=>validateQuestionTurn(turn({action:'draw-ready',question:'What else is Squishy like?',focus:'character',anchor:'Squishy',facts:facts()}),questionContext(input({...h,drawn:false}))),/drawing comes next/);
+});
+test('the drawing rule is in the instructions and the context carries the drawing state',()=>{
+ const body=JSON.parse(questionRequest(questionContext(input({drawn:false,personalityAsked:2}))));
+ assert.match(body.input[0].content,/If personalityAsked is 2 or more, you must return draw-ready/);
+ const ctx=JSON.parse(body.input[1].content);assert.equal(ctx.drawn,false);assert.equal(ctx.personalityAsked,2);
+});
