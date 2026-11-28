@@ -1,6 +1,6 @@
 export const MAX_QUESTIONS = 8;
 export const QUESTIONS = [
-  { key: 'character', phase: 'world', label: 'Their personality', question: 'What is your character’s personality like?', retry: 'How does your character usually act?' },
+  { key: 'character', phase: 'world', label: 'Their personality', question: 'What is your character like?', retry: 'What does your character like to do?' },
   { key: 'place', phase: 'world', label: 'Our place', question: 'Where does your story begin?', retry: 'Where is your character?' },
   { key: 'goal', phase: 'world', label: 'Their wish', question: 'What does your character want to do?', retry: 'What does your character want?' },
   { key: 'problem', phase: 'story', label: 'The problem', question: 'What gets in your character’s way?', retry: 'What makes it hard to get what they want?' },

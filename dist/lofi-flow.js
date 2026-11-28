@@ -1,6 +1,6 @@
 export const LIMIT = 8;
 export const PROMPTS = {
- character: ['What is your character’s personality like?', 'How does your character usually act?'],
+ character: ['What is your character like?', 'What does your character like to do?'],
  ability: ['What can your character do?', 'What does your character do with that power?'],
  goal: ['What does your character want to do?', 'What does your character want?'],
  place: ['Where does your story happen?', 'Where is your character?'],

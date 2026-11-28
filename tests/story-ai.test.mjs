@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateInput,validateTurn,buildRequest,generateTurn,FACT_KEYS,MAX_REQUEST_BYTES} from '../server/story-ai.mjs';
-const input=()=>({adultRoleplay:true,event:'answer',phase:'world',questionCount:1,currentQuestion:'How does your character usually act?',history:[{role:'assistant',content:'How does your character usually act?'},{role:'user',content:'He is kind and has a superpower.'}]});
+const input=()=>({adultRoleplay:true,event:'answer',phase:'world',questionCount:1,currentQuestion:'What does your character like to do?',history:[{role:'assistant',content:'What does your character like to do?'},{role:'user',content:'He is kind and has a superpower.'}]});
 const turn=()=>({action:'ask',phase:'world',question:'What can his superpower do?',acknowledgment:'He is kind and has a superpower.',focus:'ability',anchor:'superpower',facts:Object.fromEntries(FACT_KEYS.map(k=>[k,k==='character'?'He is kind and has a superpower.':'']))});
 test('adult-only input gate blocks before any model call',async()=>{let calls=0;await assert.rejects(()=>generateTurn({...input(),adultRoleplay:false},{apiKey:'fake',reserve:()=>calls++,fetchImpl:()=>calls++}),/adult/);assert.equal(calls,0);});
 test('each request carries the full conversation and rules without storing a remote conversation',()=>{const raw=buildRequest(validateInput(input())),r=JSON.parse(raw);assert.equal(r.store,false);assert.equal(r.text.format.strict,true);assert.match(r.input[1].content,/He is kind and has a superpower/);assert.match(r.input[0].content,/never suggest story ideas/);assert.ok(Buffer.byteLength(raw)<MAX_REQUEST_BYTES);});
