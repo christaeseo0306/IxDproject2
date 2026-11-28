@@ -10,7 +10,7 @@ class LocalD1 {
  async batch(statements){for(const statement of statements)await statement.run();}
 }
 const token=char=>char.repeat(64);
-const snapshot={screen:'conversation',story:{name:'Squishy',key:'character',count:1,facts:{},worldDone:false},character:'data:image/png;base64,AAAA',prompt:'What is Squishy’s personality like?',speech:{id:'q1',text:'What is Squishy’s personality like?'}};
+const snapshot={screen:'conversation',story:{name:'Squishy',key:'character',count:1,facts:{},worldDone:false},character:'data:image/png;base64,AAAA',prompt:'What is Squishy like?',speech:{id:'q1',text:'What is Squishy like?'}};
 for(const kind of ['memory','D1']){
  const setup=()=>{let time=1000000;const store=kind==='memory'?new MemoryPairStore():new D1PairStore(new LocalD1());const handle=createPairApi(store,{now:()=>time});return {tick:ms=>time+=ms,call:async(path,{method='GET',body,auth,origin}={})=>{const r=await handle(new Request('https://story.test/api/pair/'+path,{method,headers:{...(auth?{Authorization:'Bearer '+auth}:{}),...(origin?{Origin:origin}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}));return {status:r.status,data:await r.json()};}};};
  const paired=async c=>{const tv=(await c.call('create',{method:'POST',body:{}})).data;const ipad=(await c.call('join',{method:'POST',body:{code:tv.code,token:token('a')}})).data;return {tv,ipad};};

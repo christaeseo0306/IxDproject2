@@ -8,7 +8,7 @@ import {createQuestionLabApi} from '../server/question-lab-api.mjs';
 import {openBudget} from '../server/budget.mjs';
 const keys=['character','ability','goal','place','problem','action','detail','reason','consequence','ending'];
 const facts=extra=>({...Object.fromEntries(keys.map(k=>[k,''])),...extra});
-const input=extra=>({adultRoleplay:true,event:'answer',phase:'world',model:'gpt-6-luna',questionCount:1,currentQuestion:'What is Squishy’s personality like?',currentFocus:'character',characterName:'Squishy',facts:facts(),history:[{role:'assistant',content:'What is Squishy’s personality like?'},{role:'user',content:'He is kind and has a superpower.'}],...extra});
+const input=extra=>({adultRoleplay:true,event:'answer',phase:'world',model:'gpt-6-luna',questionCount:1,currentQuestion:'What is Squishy like?',currentFocus:'character',characterName:'Squishy',facts:facts(),history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'He is kind and has a superpower.'}],...extra});
 const turn=extra=>({action:'ask',phase:'world',question:'What can Squishy do with his superpower?',reply:'',acknowledgment:'',focus:'ability',anchor:'superpower',facts:facts({character:'kind',ability:'a superpower'}),...extra});
 const provider=turn=>async()=>({ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(turn)}]}],usage:{input_tokens:2500,output_tokens:350}})});
 

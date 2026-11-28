@@ -6,7 +6,7 @@ const LABELS={character:'Personality',ability:'Ability',goal:'Wish',place:'Setti
 const RATINGS=['Fits','Too general','Leading','Already answered'];
 let state=null,token='',busy=false,exampleStep=0,knownStatus=null,requestErrorCount=0,costs=[],notes='';
 function blankFacts(){return Object.fromEntries(KEYS.map(k=>[k,'']));}
-function first(name){return `What is ${name?name+'’s':'your character’s'} personality like?`;}
+function first(name){return `What is ${name||'your character'} like?`;}
 function fresh(name,model,mode){const q=first(name);return {name,model,mode,phase:'world',count:1,focus:'character',question:q,retried:false,clarifications:0,facts:blankFacts(),history:[{role:'assistant',content:q}],messages:[{role:'assistant',text:q,question:true,id:crypto.randomUUID(),anchor:'',rating:''}],queued:null,complete:false};}
 function addQuestion(q,focus,anchor=''){state.question=q;state.focus=focus;state.messages.push({role:'assistant',text:q,question:true,id:crypto.randomUUID(),anchor,rating:''});state.history.push({role:'assistant',content:q});}
 function error(text=''){$('error').textContent=text;$('error').hidden=!text;}
