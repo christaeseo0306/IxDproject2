@@ -34,13 +34,13 @@ The default server binds to this computer only. Two local tabs are a useful rehe
 | Two stages | Build the World includes the setting; Make the Story begins with the problem |
 | TV acknowledgment, movement and story pages | Implemented; sample walkthrough reached its ending and five-page preview |
 | Refresh/reconnection | Confirmed story restored; unsent voice answers and unfinished drawing strokes are not restored after refresh |
-| Hosted paired backend | Prepared as Worker + D1; not deployed or verified on the hosted runtime |
+| Hosted paired backend | Published privately; physical cross-device validation remains pending |
 | Contextual AI questioning | Existing local adult-test implementation retained; successful live generation remains unverified |
 | AI-generated backgrounds | Not connected; sample scenes are bundled Figma artwork, clearly labeled |
 | Paid AI voice | Not connected; TV uses browser speech synthesis |
 | Real iPad / HDMI / microphone performance | Requires testing on the physical devices |
 
-The existing Site has not been replaced by this paired build. Its audience remains owner-private. Publishing paired mode requires a Worker deployment, the D1 binding and migration, and approval to update the existing live Site. GitHub source publication does not deploy the website.
+The paired version has been published to the existing owner-private Site. The separate text-only lab runs locally with the approved key and allowance; its hosted route provides the free written example. GitHub source publication alone does not deploy the website.
 
 ## Screen responsibilities
 
