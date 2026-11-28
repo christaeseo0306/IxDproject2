@@ -16,7 +16,7 @@ export function cleanSnapshot(input) {
  if(character&&!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(character))throw new Error('The character must be a small image.');
  return {
   screen:input.screen,character,demo:input.demo===true,introStep:input.introStep===1?1:0,
-  story:{name:cleanText(s.name,24),facts,key:FACTS.includes(s.key)?s.key:'character',count:Math.min(8,Math.max(0,Math.trunc(s.count)||0)),worldDone:s.worldDone===true,complete:s.complete===true,retries:Object.fromEntries(FACTS.filter(k=>s.retries?.[k]).map(k=>[k,true]))},
+  story:{name:cleanText(s.name,24),facts,key:FACTS.includes(s.key)?s.key:'character',count:Math.min(8,Math.max(0,Math.trunc(s.count)||0)),worldDone:s.worldDone===true,drawn:s.drawn===true,complete:s.complete===true,retries:Object.fromEntries(FACTS.filter(k=>s.retries?.[k]).map(k=>[k,true]))},
   prompt:cleanText(input.prompt),pending:cleanText(input.pending),listening:input.listening===true,busy:cleanText(input.busy),
   feedback:input.feedback?{title:cleanText(input.feedback.title),text:cleanText(input.feedback.text)}:null,
   speech:{id:cleanText(input.speech?.id,80),text:cleanText(input.speech?.text)},

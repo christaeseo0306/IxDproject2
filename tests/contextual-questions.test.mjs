@@ -31,3 +31,41 @@ test('page status and adult-test start make no model request; missing key is exp
 test('API session consent and origin checks protect generation',async()=>{const a=await apiFixture();assert.equal((await a.request('turn',{body:input()})).status,401);assert.equal((await a.request('start',{origin:'https://other.test',body:{adultRoleplay:true,allowPaid:true}})).status,403);});
 test('duplicate submissions reuse one result and cannot double-charge a model call',async()=>{let generated=0;const a=await apiFixture({generate:async(body,opts)=>{generated++;await opts.reserve(.005);return turn();}});const token=(await a.request('start',{body:{adultRoleplay:true,allowPaid:true}})).data.token;const body={...input(),requestId:'same-request-123'};const r=await Promise.all([a.request('turn',{body,token}),a.request('turn',{body,token})]);assert.deepEqual(r.map(v=>v.status),[200,200]);assert.equal(generated,1);assert.equal(a.budget.status().reservedUsd,.005);assert.equal((await a.request('turn',{body:{...body,currentQuestion:'Different?'},token})).status,409);});
 test('fractional economy reservations preserve the prior allowance across restart',async()=>{const dir=await mkdtemp(join(tmpdir(),'question-budget-'));try{const path=join(dir,'budget.json');await writeFile(path,JSON.stringify({reservedUsd:.09,calls:1,limitUsd:1}));const b=await openBudget(path,{reservationUsd:.005,allowedReservations:[.005,.09]});await Promise.all(Array.from({length:8},()=>b.reserve(.005)));assert.equal(b.status().reservedUsd,.13);await b.reserve(.09);assert.equal(b.status().reservedUsd,.22);const r=await openBudget(path,{reservationUsd:.005,allowedReservations:[.005,.09]});assert.equal(r.status().reservedUsd,.22);assert.equal(JSON.parse(await readFile(path,'utf8')).calls,10);await assert.rejects(()=>r.reserve(.001),/limit/);}finally{await rm(dir,{recursive:true,force:true});}});
+test('"I don\'t know" to the opening question narrows it with no paid request',async()=>{
+ let calls=0;const opts={apiKey:'fake',reserve:()=>calls++,fetchImpl:()=>{calls++;throw new Error('no call expected');}};
+ const opening={event:'unsure',history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'I don’t know.'}]};
+ const t=await generateQuestion(input(opening),opts);
+ assert.equal(t.question,'What does Squishy like to do?');assert.equal(t.focus,'character');assert.equal(t.prepared,true);assert.deepEqual(t.usage,{input_tokens:0,output_tokens:0});assert.equal(calls,0);
+ assert.equal((await generateQuestion(input({...opening,characterName:''}),opts)).question,'What does your character like to do?');
+});
+test('later "I don\'t know" events go to the model, which is told to narrow without options',async()=>{
+ let fetched=0;const narrowed=turn({question:'What does Squishy do every morning?',focus:'character',anchor:'Squishy',facts:facts()});
+ const later=input({event:'unsure',retried:false,questionCount:3,currentFocus:'ability',currentQuestion:'What can Squishy do?',history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'kind'},{role:'assistant',content:'What can Squishy do?'},{role:'user',content:'I don’t know.'}],facts:facts({character:'kind'})});
+ await generateQuestion(later,{apiKey:'fake',reserve:()=>{},fetchImpl:async(...a)=>{fetched++;return provider({...narrowed,focus:'ability'})(...a);}});
+ assert.equal(fetched,1);
+ assert.match(JSON.parse(questionRequest(questionContext(later))).input[0].content,/narrow the current question once[^.]*concrete/);
+ assert.equal(await generateQuestion(input({event:'unsure',retried:true,history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'I don’t know.'},{role:'assistant',content:'What does Squishy like to do?'},{role:'user',content:'I don’t know.'}]}),{apiKey:'fake',reserve:()=>{},fetchImpl:provider(turn({question:'Where does Squishy live?',focus:'place',anchor:'Squishy',facts:facts()}))}).then(t=>t.prepared),undefined);
+});
+test('instructions keep a short personality answer as the thread and forbid presupposed powers',()=>{
+ const dev=JSON.parse(questionRequest(questionContext(input()))).input[0].content;
+ assert.match(dev,/Follow the child's thread before changing topic/);assert.match(dev,/never ask about something special, a power/);
+});
+test('before drawing: a personality follow-up is allowed once, then the cap forces drawing',()=>{
+ const base={drawn:false,history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'She is kind'}]};
+ const follow=turn({question:'What does Squishy do when she is kind?',focus:'character',anchor:'kind',facts:facts({character:'kind'})});
+ assert.equal(validateQuestionTurn(follow,questionContext(input({...base,personalityAsked:1}))).action,'ask');
+ assert.throws(()=>validateQuestionTurn(follow,questionContext(input({...base,personalityAsked:2}))),/drawing comes next/);
+});
+test('leaving the personality topic before drawing becomes draw-ready; after drawing it is a normal question',()=>{
+ const h={history:[{role:'assistant',content:'What is Squishy like?'},{role:'user',content:'She shares her candy'}]};
+ const next=turn({question:'Where does Squishy live?',focus:'place',anchor:'Squishy',facts:facts({character:'She shares her candy'})});
+ assert.equal(validateQuestionTurn(next,questionContext(input({...h,drawn:false,personalityAsked:1}))).action,'draw-ready');
+ assert.equal(validateQuestionTurn({...next,action:'draw-ready'},questionContext(input({...h,drawn:true}))).action,'ask');
+ assert.throws(()=>validateQuestionTurn({...next,action:'world-ready',phase:'story',facts:facts({place:'She shares her candy'})},questionContext(input({...h,drawn:false}))),/Drawing comes before/);
+ assert.throws(()=>validateQuestionTurn(turn({action:'draw-ready',question:'What else is Squishy like?',focus:'character',anchor:'Squishy',facts:facts()}),questionContext(input({...h,drawn:false}))),/drawing comes next/);
+});
+test('the drawing rule is in the instructions and the context carries the drawing state',()=>{
+ const body=JSON.parse(questionRequest(questionContext(input({drawn:false,personalityAsked:2}))));
+ assert.match(body.input[0].content,/If personalityAsked is 2 or more, you must return draw-ready/);
+ const ctx=JSON.parse(body.input[1].content);assert.equal(ctx.drawn,false);assert.equal(ctx.personalityAsked,2);
+});

@@ -2,13 +2,35 @@
 
 Updated November 28, 2026. Working specification for Little Story Lab, an English storytelling experience intended for children around age seven. The first intended session is about five minutes; testing with the API currently uses adults and fictional answers.
 
-The AI helps the child develop their own story through connected questions. The child supplies the characters, setting, events, actions and ending.
+Curio, the AI facilitator, helps the child develop their own story through connected questions. The child supplies the characters, setting, events, actions and ending.
+
+## Experience order
+
+1. Take a photo of an object.
+2. Remove the background.
+3. Name the character.
+4. Answer questions about the character’s personality, starting with “What is [name] like?”
+5. Draw on the character.
+6. Continue Build the World: abilities or wishes, and the setting.
+7. Make the Story, then review and preview the book.
+
+Drawing follows the personality conversation so the child can show what they just described. Drawing is not counted as a story question.
+
+### When drawing starts (prototype rule)
+
+Drawing starts as soon as any one of these is true:
+
+1. The child has described one concrete thing the character does, likes or how they act (“She shares her candy”). A single describing word (“kind”) is not yet concrete, so Curio asks one follow-up built from that word.
+2. Two personality questions have been asked. The opening question, a follow-up and a narrowed question each count.
+3. The child cannot answer after the narrowed question, or skips.
+
+The model judges the first condition; the application enforces the two-question cap. Two is a starting point to test, not an established number. In the text lab this is evaluated as a labeled drawing step; the prepared iPad/TV flow currently moves to drawing after one answer or one narrowed question, and will adopt this rule when the contextual engine is connected.
 
 ## Two conversational stages
 
 | Stage | What the conversation explores |
 | --- | --- |
-| Build the World | The character’s personality, abilities or wishes, and setting |
+| Build the World | The character’s personality (before drawing), then abilities or wishes, and setting |
 | Make the Story | An event or problem, the character’s action, how or why it works, consequences and an ending |
 
 These are areas to explore, not a fixed question sequence. Follow relevant details and skip topics already answered. Show an explicit transition between stages. If a topic remains difficult after a rephrase, allow the child to move on without filling it in for them.
@@ -17,11 +39,11 @@ These are areas to explore, not a fixed question sequence. Follow relevant detai
 
 ### 1 Listen before choosing the next question
 
-Use the whole conversation, particularly the latest answer. Ground the next question in a detail the child supplied or a relevant unresolved thread. Preserve the intended meaning and accept corrections. Do not ask for information already given or abandon an action while the child is still explaining it.
+Use the whole conversation, particularly the latest answer. Ground the next question in a detail the child supplied or a relevant unresolved thread. Preserve the intended meaning and accept corrections. Do not ask for information already given or abandon an action while the child is still explaining it. When an answer is short or general, such as “She’s kind,” stay with the child’s word for one follow-up (“What does Grace do when she’s kind?”) before moving to a new topic. Do not jump to a topic that assumes something unsaid, such as “What can Grace do that is special?”
 
 ### 2 Ask one specific connected question
 
-Use short, concrete sentences and familiar English. Aim for fewer than 16 words. Ask one question and give the child time to answer. Keep the written and spoken wording aligned. Be warm and respectful; avoid baby talk, grading and excessive praise.
+Use short, concrete sentences and familiar English. Aim for fewer than 16 words. Open broadly with “What is [name] like?” so the child can start anywhere; avoid abstract words such as “personality” in the question itself. Ask one question and give the child time to answer. Keep the written and spoken wording aligned. Be warm and respectful; avoid baby talk, grading and excessive praise.
 
 ### 3 Encourage thinking while preserving authorship
 
@@ -39,7 +61,9 @@ If the child asks the AI to invent the story, return creative ownership with a n
 
 Begin testing with a maximum of eight new or rephrased story questions. This is a provisional setting for the short prototype, not an established developmental recommendation. Replaying the same question does not use another slot; an explanation that asks no question does not use a slot.
 
-For “I don’t know,” rephrase the current question neutrally once. Do not add hints or options. If it remains difficult, skip the topic. Accept stopping or taking a break at any time.
+For “I don’t know,” Curio narrows the current question once: the same topic, asked in a smaller and more concrete way that is easier to picture. “What is [name] like?” narrows to the fixed question “What does [name] like to do?” Other questions are narrowed by the model in the same spirit. A narrower question still never offers options, examples, hints or a suggested answer. If it remains difficult, skip the topic.
+
+Narrowing every question is being trialed. If narrowed questions feel awkward in testing, try narrowing only the opening question and rephrasing the rest neutrally. Accept stopping or taking a break at any time.
 
 Reserve space for an ending when appropriate. Accept an ending already supplied instead of demanding another one. Do not mistake a general description of an ability during world building for the ending of a story. At the limit, review the story so far and leave missing details unfilled.
 
@@ -57,7 +81,9 @@ These are written examples for adult role-play, not a fixed script or a child-st
 
 | Child’s contribution | Possible next response |
 | --- | --- |
-| “He’s playful, kind, and has a superpower!” | “What can he do with his superpower?” |
+| (Curio opens) | “What is Kyle like?” |
+| “I don’t know.” | “What does Kyle like to do?” |
+| “He’s playful, kind, and has a superpower!” | After drawing: “What can he do with his superpower?” |
 | “He saves people from fires.” | “Where does he help people?” |
 | “In a small village in a forest.” | After the stage transition: “What happens in the village one day?” |
 | “Someone’s cooking, and there is a fire.” | “What does he do when the fire starts?” |

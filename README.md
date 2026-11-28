@@ -29,7 +29,7 @@ The default server binds to this computer only. Two local tabs are a useful rehe
 | --- | --- |
 | TV/iPad views and pairing code | Implemented; verified in two browser tabs |
 | Shared story, status and TV sound coordination | Implemented; no paid AI calls |
-| Camera, cutout, finger drawing and naming on iPad | Included; sample-object drawing tested in desktop browser |
+| Camera, cutout, naming, personality question, then finger drawing on iPad | Included; reordered November 28 (draw now follows the personality question) |
 | Conversation controller | Large microphone, local transcription, answer confirmation, replay, skip and typing fallback |
 | Two stages | Build the World includes the setting; Make the Story begins with the problem |
 | TV acknowledgment, movement and story pages | Implemented; sample walkthrough reached its ending and five-page preview |
@@ -47,7 +47,7 @@ The paired version has been published to the existing owner-private Site. The se
 | Activity | iPad | TV |
 | --- | --- | --- |
 | Setup | Pairing code and grown-up handoff | Pairing code and one-time sound setup |
-| Character creation | Photo, cutout, drawing and name entry | Short instruction and character preview |
+| Character creation | Photo, cutout, name, personality answer, then drawing | Short instruction and character preview |
 | Conversation | Microphone, stop, confirm, replay, skip, type | One question, spoken prompt and story canvas |
 | Feedback | Look-at-TV cue and Continue | Large animated character and acknowledgment |
 | Review | Change, keep, or add | Story so far and review question |
