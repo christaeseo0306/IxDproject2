@@ -1,6 +1,6 @@
 export const LIMIT = 8;
 export const PROMPTS = {
- character: ['How does your character usually act?', 'What is your character like?'],
+ character: ['What is your character’s personality like?', 'How does your character usually act?'],
  ability: ['What can your character do?', 'What does your character do with that power?'],
  goal: ['What does your character want to do?', 'What does your character want?'],
  place: ['Where does your story happen?', 'Where is your character?'],
@@ -15,7 +15,7 @@ export const ORDER = ['character','ability','goal','place','problem','action','d
 export function freshStory() { return {facts:{},name:'',key:'character',count:0,retries:{},history:[],worldDone:false,complete:false,events:[]}; }
 export function explicitEnding(text) {return /\b(the end|happily ever after|everyone (?:is |was |are |were )?(?:saved|safe|happy)|they (?:all )?(?:lived happily|are safe|were safe|go home|went home))\b/i.test(text);}
 export function firstQuestion(s) {s.key='character';s.count=1;return s.key;}
-export function question(s) {return PROMPTS[s.key][s.retries[s.key]?1:0];}
+export function question(s) {const text=PROMPTS[s.key][s.retries[s.key]?1:0];return s.name?text.replace(/your character’s/g,s.name+'’s').replace(/your character/g,s.name):text;}
 export function nextKey(s) {
  const f=s.facts,k=s.key;
  if(s.count>=LIMIT)return null;
@@ -35,8 +35,8 @@ export function accept(s,text) {
  if(s.key==='ending'||s.key==='consequence'&&explicitEnding(words)){s.facts.ending=words;s.complete=true;}
  return true;
 }
-export function advanceStory(s) {const next=nextKey(s);if(!next)return 'review';if(next==='place'&&!s.worldDone)return 'world-ready';s.key=next;s.count++;return 'conversation';}
-export function startStory(s) {s.worldDone=true;if(s.count>=LIMIT)return 'review';s.key=s.count===LIMIT-1?'ending':'place';s.count++;return 'conversation';}
+export function advanceStory(s) {const next=nextKey(s);if(!next)return 'review';if(next==='problem'&&!s.worldDone)return 'world-ready';s.key=next;s.count++;return 'conversation';}
+export function startStory(s) {s.worldDone=true;if(s.count>=LIMIT)return 'review';s.key=s.count===LIMIT-1?'ending':'problem';s.count++;return 'conversation';}
 export function unsureStory(s) {if(!s.retries[s.key]&&s.count<LIMIT-1){s.retries[s.key]=true;s.count++;return 'retry';}return advanceStory(s);}
 export function storyPages(s) {
  const f=s.facts;return [

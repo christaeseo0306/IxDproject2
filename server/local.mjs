@@ -19,7 +19,7 @@ const server=http.createServer(async(req,res)=>{try{if(!['127.0.0.1:4173','local
   const result=await generateTurn(body,{apiKey:process.env.OPENAI_API_KEY,reserve:budget.reserve});return json(res,200,result);
  }
  if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method unavailable.'});
- const path=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(path!==root&&!path.startsWith(root+sep))return json(res,404,{error:'Not found.'});
+ const path=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/solo.html':url.pathname));if(path!==root&&!path.startsWith(root+sep))return json(res,404,{error:'Not found.'});
  const info=await stat(path);if(!info.isFile())return json(res,404,{error:'Not found.'});const bytes=await readFile(path);res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream','Content-Length':bytes.length,'Cache-Control':'no-cache'});res.end(req.method==='HEAD'?undefined:bytes);
  }catch(error){json(res,error instanceof AiError?error.status:error.code==='ENOENT'?404:500,{error:error instanceof AiError?error.message:'This request could not be completed.'});}});
 server.listen(4173,'127.0.0.1',()=>{console.log('Little Story Lab AI preview: http://127.0.0.1:4173 (adult role-play only; $1 total test limit)');if(process.argv.includes('--open'))spawn('open',['http://127.0.0.1:4173/'],{stdio:'ignore'}).unref();});

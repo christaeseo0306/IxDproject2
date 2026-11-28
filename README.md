@@ -1,31 +1,17 @@
 # Little Story Lab
 
-A low-fidelity, landscape iPad storytelling prototype for children around age seven. A child photographs an object, turns it into a character, draws on it, and develops a story through conversation.
+A rough, landscape storytelling prototype for children around age seven. The **iPad handles every child action**; the **TV presents questions, story scenes, voice and motion**. A laptop connected to the TV by HDMI runs the display website.
 
-The design goal is a **child-led conversation in which each question builds on the child's previous answers**. The child supplies the story ideas; the AI facilitates through questions.
+## Open the paired prototype
 
-![Prototype layout and AI mode toggle](ai-toggle-preview.jpg)
+One website has two views:
 
-*The screenshot shows the local preview and its mode toggle. It is not evidence of a successfully generated live AI conversation.*
+- `/tv` — open on the laptop connected to the TV.
+- `/ipad` — open on the iPad and enter the TV’s six-character code.
+- `/` — screen chooser with links to both views.
+- `/solo` — original single-screen interface, retained for comparison.
 
-## Current status
-
-| Feature | Status |
-| --- | --- |
-| Object photo, background removal, drawing, naming | Implemented |
-| Prepared-question sketch walkthrough | Implemented; works without an API key |
-| AI On/Off control | Implemented; switching modes preserves the character and current story |
-| Connected follow-up questions | Local server and client code implemented; a successful live exchange remains unverified |
-| Shared website's AI backend | Not deployed; the shared website is a static version |
-| AI-generated scene illustrations | Not implemented; the sketch demo uses bundled sample artwork |
-| Paid AI voice generation | Not implemented; speech recognition runs locally and questions use browser speech synthesis |
-| Child asks the AI a question back | Proposed behavior; not implemented as a distinct conversational turn |
-
-The last documented live API attempt returned `insufficient_quota`. No automatic retry or credit purchase was made. API billing, model access, and key validity must be checked before further live evaluation. AI mode is currently intended for **an adult using fictional role-play answers**, not an unsupervised child session.
-
-## Run the sketch prototype
-
-Prerequisites: Node.js 22 or newer, npm, and Python 3. The app has no npm package dependencies; browser libraries and model assets are bundled locally.
+For local review on a Mac (Node.js 22.13 or newer):
 
 ```sh
 git clone https://github.com/christaeseo0306/IxDproject2.git
@@ -33,86 +19,93 @@ cd IxDproject2
 npm start
 ```
 
-Open **http://localhost:4173/** on the same computer.
+Open **http://127.0.0.1:4173/tv** and **http://127.0.0.1:4173/ipad** in separate tabs. Click **Enable TV sound** on the TV view once, connect the iPad view, and use its controls thereafter. Use **For grown-ups → Start sketch demo with sample answers** for the prepared forest-village walkthrough. The regular **Start** path uses the camera instead.
 
-For a quick walkthrough, choose **For grown-ups → Start sketch demo**. Sample-answer buttons replay a fictional example without a camera, microphone, or paid AI request.
+The default server binds to this computer only. Two local tabs are a useful rehearsal, but `localhost` on an iPad refers to the iPad itself. Real cross-device camera and microphone testing needs the paired backend deployed at an HTTPS address. A Python static server or GitHub Pages alone cannot synchronize the two devices.
 
-The repository includes approximately 123 MB of local speech and cutout runtime assets. This lets those features run without sending photos or recordings to an external service. There is no asset-download or npm-install step for the current checkout.
+## Current status
 
-## Run the local AI preview
+| Feature | Status |
+| --- | --- |
+| TV/iPad views and pairing code | Implemented; verified in two browser tabs |
+| Shared story, status and TV sound coordination | Implemented; no paid AI calls |
+| Camera, cutout, finger drawing and naming on iPad | Included; sample-object drawing tested in desktop browser |
+| Conversation controller | Large microphone, local transcription, answer confirmation, replay, skip and typing fallback |
+| Two stages | Build the World includes the setting; Make the Story begins with the problem |
+| TV acknowledgment, movement and story pages | Implemented; sample walkthrough reached its ending and five-page preview |
+| Refresh/reconnection | Confirmed story restored; unsent voice answers and unfinished drawing strokes are not restored after refresh |
+| Hosted paired backend | Prepared as Worker + D1; not deployed or verified on the hosted runtime |
+| Contextual AI questioning | Existing local adult-test implementation retained; successful live generation remains unverified |
+| AI-generated backgrounds | Not connected; sample scenes are bundled Figma artwork, clearly labeled |
+| Paid AI voice | Not connected; TV uses browser speech synthesis |
+| Real iPad / HDMI / microphone performance | Requires testing on the physical devices |
 
-1. Configure `OPENAI_API_KEY` securely in a local `.env.local` file. The secret-free `.env.example` lists the expected variable. Never put a key in browser code or paste it into a chat.
-2. Ensure the API project has the required access and available credits/allowance.
-3. Run:
+The existing Site has not been replaced by this paired build. Its audience remains owner-private. Publishing paired mode requires a Worker deployment, the D1 binding and migration, and approval to update the existing live Site. GitHub source publication does not deploy the website.
+
+## Screen responsibilities
+
+| Activity | iPad | TV |
+| --- | --- | --- |
+| Setup | Pairing code and grown-up handoff | Pairing code and one-time sound setup |
+| Character creation | Photo, cutout, drawing and name entry | Short instruction and character preview |
+| Conversation | Microphone, stop, confirm, replay, skip, type | One question, spoken prompt and story canvas |
+| Feedback | Look-at-TV cue and Continue | Large animated character and acknowledgment |
+| Review | Change, keep, or add | Story so far and review question |
+| Book preview | Previous/next page and download | Full-size illustration and child-authored words |
+
+All story audio comes from the TV view. The iPad microphone is unavailable while the TV reports that it is speaking. The controller stops recording when its TV connection is lost. The TV is display-only after grown-up setup.
+
+## Session privacy and limits
+
+Paired mode shares the **small cutout character and confirmed story text** through the relay so the TV can display them. Original photos, recorded audio and unconfirmed transcription stay on the iPad. This differs from the older single-device mode, where all sketch-session content stayed on that device.
+
+- One iPad controller can join a TV session. A code alone cannot read or change a joined story; each device uses its own random credential kept in tab session storage.
+- Controller updates use revisions so a stale request cannot overwrite a later answer. Pairing also has request limits and origin checks.
+- A session expires after one hour. Expired sessions are inaccessible; rows are purged on access or subsequent session creation. End the session under **For grown-ups** to delete its shared state immediately.
+- The local preview stores sessions in server memory; restarting the server ends them. The hosted target uses D1 and requires the included migration.
+- No OpenAI calls are made by paired mode. The demo uses prepared questions, local speech recognition and existing sample artwork.
+- Keyword screening remains an aid, not a complete safety system. Keep a grown-up nearby and address applicable child-data requirements before a real cloud-AI child test.
+
+## Original local AI preview
+
+The original conversation integration remains available for **an adult using fictional answers**. Configure `OPENAI_API_KEY` securely in ignored `.env.local` (see the secret-free `.env.example`), then:
 
 ```sh
 npm run start:ai
 ```
 
-Open **http://127.0.0.1:4173/** and use **AI: Off / AI: On** in the header, or **For grown-ups → Start AI test**. Enabling AI requires confirmation that an adult is using fictional answers. On macOS, `Open AI Prototype.command` is an alternative launcher after the environment file is configured.
+Open **http://127.0.0.1:4173/**; this server opens the original single-screen interface. Use **AI: Off / AI: On** there. Run only one preview server on port 4173 at a time.
 
-Both preview commands use port 4173; run one at a time. The local AI server listens only on this computer. An iPad's `localhost` is the iPad itself, so this is not a shared iPad backend.
+The previous documented live attempt returned `insufficient_quota`. No successful live conversation has been established. Verify billing, key validity, model access and the agreed remaining allowance before another live test.
 
-### AI data flow and cost control
+The original server pins `gpt-6.2-sol`, requests structured story responses, sends confirmed text only and uses `store:false`. Its local ledger reserves $0.09 per attempt against the previously approved $1 adult-test allowance. Reservations are conservative counters, not measured costs, and apply only to that checkout. Failed attempts retain their reservation; do not reset or clone the ledger to bypass the allowance. The paired relay exposes no paid AI endpoint.
 
-- Confirmed conversation text is sent to OpenAI's Responses API. Photos, drawings, and recorded audio stay on the device.
-- The server passes the complete conversation, current question, stage, prompt count, and conversation rules.
-- It validates a structured response containing one grounded question, its stage, and extracted story facts.
-- Invalid or failed responses keep the current answer available; the app does not silently substitute a prepared question.
-- The pinned model is currently `gpt-6.2-sol`, with low reasoning effort, `store:false`, a bounded request, and at most 1,600 output tokens. Verify current availability and pricing before use.
-- A local ledger conservatively reserves $0.09 per attempted request against a $1 test allowance. Reservations are not actual billed costs. Failed attempts retain their reservation.
-- The ledger persists in ignored `.sites-runtime/ai-budget.json`. It applies only to this checkout, not to the API account as a whole or to other clones. Do not reset it to bypass an agreed test allowance.
+`store:false` is not Zero Data Retention. This work does not authorize a new paid test or sending children’s personal data to an AI service.
 
-`store:false` is not Zero Data Retention. Before testing with real children's data, address applicable child-data requirements and evaluate safety and usability. Keyword screening alone is not sufficient.
-
-## Experience and design
-
-**Flow:** photo → cutout → draw → name → Build the World → Make the Story → review → book preview.
-
-The two stages guide the conversation without requiring a rigid question order. The eight-question limit, including rephrases, is a provisional short-session design assumption. The full animated/narrated Story Playback mode is outside the current implementation.
-
-Four UX principles:
-
-1. Speak in language children understand.
-2. Make the next action obvious.
-3. Make feedback big, expressive, and dynamic.
-4. Keep interaction consistent and forgiving.
-
-See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the conversation principles, proposed handling of children's questions, research framing, examples, and next work.
-
-## Tests and project structure
+## Checks and build
 
 ```sh
 npm test
+npm run build:paired
 ```
 
-The 20 offline tests cover story flow, safety routing, AI request/response validation with mocked responses, and persistent/concurrent budget enforcement. They make no paid model requests and do not establish real model quality or iPad performance.
+The 38 offline checks cover story flow, input routing, mocked AI contracts, budget enforcement and paired sessions. The same pairing scenarios run against memory storage and the D1 SQL adapter using local SQLite. They test permissions, reconnection, stale writes, media validation, expiry and deletion. They make no paid model requests.
+
+`build:paired` prepares ignored `dist/client/`, `dist/server/` and `dist/.openai/` outputs. The Worker handles session endpoints and serves the existing assets. `.openai/hosting.json` preserves the Site identity and declares the `DB` binding; `drizzle/` contains the bounded session schema migration. The built target still needs a real hosted deployment check.
 
 | Path | Purpose |
 | --- | --- |
-| `dist/index.html` | Browser app shell and AI mode toggle |
-| `dist/lofi-app.js`, `dist/lofi.css`, `dist/style.css` | Active interface and interactions |
-| `dist/lofi-flow.js` | Prepared conversation flow |
-| `dist/ai-client.js` | Browser requests to the local AI server |
-| `dist/cutout.js`, `dist/voice.js`, `dist/speech-worker.js` | Local cutout and speech processing |
-| `dist/sketch-assets/`, `dist/sketch-scenes.js` | Sample illustration assets |
-| `dist/models/`, `dist/speech-models/`, `dist/vendor/` | Bundled models and browser runtimes |
-| `server/` | AI request logic, local server, and budget ledger |
-| `tests/` | Offline checks |
-| `.openai/hosting.json` | Existing Sites static-deployment identity |
+| `dist/index.html`, `dist/pair.css` | Screen chooser and paired layouts |
+| `dist/tv.html`, `dist/tv-app.js` | TV display, sound, scene movement and book pages |
+| `dist/ipad.html`, `dist/pair-controller.js` | iPad pairing and handoff |
+| `dist/pair-client.js` | Authenticated session sync and reconnect handling |
+| `dist/lofi-app.js`, `dist/lofi-flow.js` | Shared character tools and prepared story flow |
+| `server/pair-api.mjs`, `server/paired-local.mjs` | Shared session API and local preview |
+| `worker/paired.js`, `scripts/build-paired.mjs` | Hosted Worker build target |
+| `drizzle/` | Temporary-session database schema |
+| `server/local.mjs`, `server/story-ai.mjs` | Original adult-only AI preview |
+| `dist/vendor/`, `dist/models/`, `dist/speech-models/` | Bundled local cutout and transcription assets |
 
-Older UI files are retained in the source, but `index.html` loads the `lofi-*` implementation. The `prepare-*.mjs` scripts are maintenance tools for packaging already-downloaded assets; they are not required to run the bundled version.
+Four design principles: child-friendly language; an obvious next action; big, expressive feedback on the TV; consistent, forgiving controls on the iPad. See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for project context and [PAIRED_TEST_GUIDE.md](PAIRED_TEST_GUIDE.md) for the walkthrough.
 
-## Sharing and deployment
-
-- Repository: https://github.com/christaeseo0306/IxDproject2
-- Static prototype: https://little-story-lab-ixd.zippycup4096.chatgpt.site
-- Figma sketch: https://www.figma.com/design/wKPbHi7pDBayw9DTtTrcrm/Sketches?node-id=19-2877
-
-The existing shared prototype was last configured for owner-only access. Publishing this repository does not change that audience or configure a hosted AI backend. GitHub Pages alone can serve the static version; paid API access requires a separately configured server with server-side secrets. No GitHub Pages deployment is configured by this initial commit.
-
-The repository excludes API keys, private environment files, local budget state, and private test notes. Keep these exclusions when sharing a copy with another AI platform.
-
-## Third-party assets
-
-MediaPipe Tasks Vision and the MagicTouch model support cutouts. Transformers.js, ONNX Runtime Web, and quantized Whisper Tiny English assets support local speech recognition. See [third-party notices](dist/THIRD_PARTY_NOTICES.txt) and the bundled license files in `dist/vendor/`.
+MediaPipe, Transformers.js, ONNX Runtime and Whisper assets retain their bundled license files and [third-party notices](dist/THIRD_PARTY_NOTICES.txt). Secrets, private runtime state, temporary screenshots and participant notes are excluded from the repository.

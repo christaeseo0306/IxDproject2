@@ -1,0 +1,27 @@
+import http from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {createPairApi,MemoryPairStore} from './pair-api.mjs';
+
+const root=resolve(import.meta.dirname,'../dist');
+const api=createPairApi(new MemoryPairStore());
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.wasm':'application/wasm','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
+const port=Number(process.env.PORT)||4173;
+const server=http.createServer(async(req,res)=>{
+ try{
+  const host=req.headers.host||`localhost:${port}`;
+  const path=new URL(req.url,`http://${host}`).pathname;
+  if(path.startsWith('/api/pair/')){
+   let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>650000){res.writeHead(413);res.end('Message too large.');return;}chunks.push(chunk);}
+   const request=new Request(`http://${host}${req.url}`,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
+   const result=await api(request);res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
+  }
+  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
+  const aliases={'/':'/index.html','/tv':'/tv.html','/ipad':'/ipad.html','/solo':'/solo.html'};
+  const file=resolve(root,'.'+decodeURIComponent(aliases[path]||path));
+  if(!file.startsWith(root+sep)||file.includes(`${sep}server${sep}`)||file.includes(`${sep}.openai${sep}`)){res.writeHead(404);res.end();return;}
+  const info=await stat(file);if(!info.isFile())throw new Error('Not a file.');
+  const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Content-Length':bytes.length,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:bytes);
+ }catch{res.writeHead(404,{'Content-Type':'text/plain'});res.end('Not found.');}
+});
+server.listen(port,'127.0.0.1',()=>console.log(`Little Story Lab: http://127.0.0.1:${port}/ (TV: /tv, iPad: /ipad; no paid AI calls)`));

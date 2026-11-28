@@ -15,3 +15,6 @@ story-playtest-notes*.json
 story-test-notes*.json
 my-story.html
 my-little-story.html
+dist/client/
+dist/server/
+dist/.openai/
