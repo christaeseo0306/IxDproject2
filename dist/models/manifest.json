@@ -1,0 +1,10 @@
+{
+  "parts": [
+    "magic-touch-0.bin",
+    "magic-touch-1.bin",
+    "magic-touch-2.bin",
+    "magic-touch-3.bin"
+  ],
+  "bytes": 30525312,
+  "sha256": "38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03"
+}

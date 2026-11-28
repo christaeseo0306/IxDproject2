@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+.env*
+!.env.example
+*.tar.gz
+.sites-runtime/
+.dev.vars*
+.wrangler/
+coverage/
+outputs/
+*.log
+*.pem
+*.key
+story-playtest-notes*.json
+story-test-notes*.json
+my-story.html
+my-little-story.html

@@ -1,0 +1,11 @@
+{
+  "filename": "decoder_model_merged_quantized.onnx",
+  "parts": [
+    "decoder-0.bin",
+    "decoder-1.bin",
+    "decoder-2.bin",
+    "decoder-3.bin"
+  ],
+  "bytes": 30718858,
+  "sha256": "c0592d0749413c960569e1c7fb806b060d5d18f3ebad4a95cbf9a77dc6e9be52"
+}

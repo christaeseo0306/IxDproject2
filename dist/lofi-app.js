@@ -1,0 +1,222 @@
+import {aiStatus,requestAiTurn} from './ai-client.js';
+import {screenInput} from './engine.js';
+import {segmentObject,composite,trimmed,releaseSegmenter} from './cutout.js';
+import {warmupVoice,transcribeAudio,VoiceRecorder} from './voice.js';
+import {freshStory,firstQuestion,question,accept,advanceStory,startStory,unsureStory,storyPages,ORDER,PROMPTS,LIMIT} from './lofi-flow.js';
+import {SCENES} from './sketch-scenes.js';
+
+const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const asset=file=>'sketch-assets/'+file;
+const sprite=(type='character')=>`<span class="sketch-sprite sprite-${type}" aria-hidden="true"><img src="${asset({character:'97839.svg',guide:'4df8c.svg',object:'b1a02.svg'}[type])}" alt=""></span>`;
+let story=freshStory(),screen='welcome',introStep=0,demo=false,allowTyping=false,adultReady=false;
+let animateScene=false;
+let aiMode=false,aiPrompt='',aiTranscript=[],aiQueued=null,aiRetried=false,aiFailure='',aiEpoch=0,aiAbort=null,aiAdultConfirmed=false;
+function currentPrompt(){return aiPrompt||question(story);}
+async function toggleAi(){
+ if(busy||listening)return;
+ if(aiMode){cancelVoice();aiMode=false;aiFailure='';aiQueued=null;if(screen==='world-ready')aiPrompt='';log('ai-off');render();return;}
+ const status=await aiStatus();
+ if(!status.available){dialog('<h2>AI server is not connected here yet.</h2><p>AI: Off keeps the sketch walkthrough available. The live conversation test currently runs in <a href="http://127.0.0.1:4173/">the local AI preview</a> on this computer.</p>');return;}
+ const enable=()=>{cancelVoice();aiMode=true;demo=false;aiRetried=false;aiFailure='';aiTranscript=story.history.flatMap(t=>[{role:'assistant',content:t.question},{role:'user',content:t.answer}]);if(screen==='conversation')aiPrompt=aiPrompt||question(story);adultReady=true;log('ai-on');closeDialog();render();};
+ if(aiAdultConfirmed){enable();return;}
+ dialog(`<h2>Turn on connected AI questions?</h2><p>This test sends confirmed story text to OpenAI. Photos and recordings stay on this device. Up to ${status.remainingCalls} calls remain in the $1 total allowance.</p><label class="check-label"><input type="checkbox" id="toggleAiCheck">I am an adult using fictional story answers.</label><p></p><button class="primary" id="confirmAiToggle" disabled>Turn AI on</button>`);
+ $('#toggleAiCheck').onchange=e=>$('#confirmAiToggle').disabled=!e.target.checked||status.remainingCalls<1;
+ $('#confirmAiToggle').onclick=()=>{aiAdultConfirmed=true;enable();};
+}
+async function setupAi(){
+ const status=await aiStatus();
+ if(!status.available){dialog('<h2>Open the AI server preview</h2><p>The hosted sketch has no AI server key yet. The local AI preview connects to your saved key without putting it in the browser.</p><p>Open <a href="http://127.0.0.1:4173/">the local AI preview</a> on this computer.</p>');return;}
+ dialog(`<h2>Try a connected AI conversation</h2><p>For an adult pretending to be the child, using fictional story answers. Confirmed text is sent to OpenAI; photos and recordings stay here.</p><p>Up to ${status.remainingCalls} AI calls remain in the $1 total test allowance. Each attempt reserves $0.09 conservatively; this is a limit, not a measured charge.</p><label class="check-label"><input type="checkbox" id="aiAdultCheck">I am an adult using fictional story answers.</label><p></p><button class="primary" id="startAiTest" disabled>Start AI conversation</button>`);
+ $('#aiAdultCheck').onchange=e=>$('#startAiTest').disabled=!e.target.checked||status.remainingCalls<1;
+ $('#startAiTest').onclick=async()=>{reset();adultReady=true;aiAdultConfirmed=true;aiMode=true;allowTyping=true;character=(await sketchObject()).toDataURL();screen='name';render();};
+}
+async function aiFollow(text,event){
+ if(busy)return;aiFailure='';const epoch=++aiEpoch;aiAbort=new AbortController();
+ const history=[...aiTranscript,{role:'assistant',content:currentPrompt()},...(event==='answer'?[{role:'user',content:text}]:[])];
+ busy='Thinking about your story…';render();
+ try{
+  const result=await requestAiTurn({adultRoleplay:true,history,event,currentQuestion:currentPrompt(),phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried},aiAbort.signal);
+  if(epoch!==aiEpoch||screen!=='conversation')return;
+  busy='';pending='';
+  if(['boundary','adult-help','break'].includes(result.action)){boundary(result.action==='boundary'?'boundary':result.action);return;}
+  aiTranscript=history;if(event==='answer'){story.history.push({key:story.key,question:currentPrompt(),answer:text});log('ai-answer-confirmed');}
+  const oldFacts=story.facts;story.facts={...oldFacts,...Object.fromEntries(Object.entries(result.facts).filter(([,value])=>value.trim()))};
+  if(story.facts.ending)story.complete=true;
+  await feedback(result.acknowledgment||'I heard you.',event==='answer'?text:null,true);
+  if(epoch!==aiEpoch)return;
+  if(result.action==='review'||story.count>=8){screen='review';}
+  else if(!story.worldDone&&(result.action==='world-ready'||result.phase==='story')){aiQueued=result;screen='world-ready';aiRetried=false;}
+  else{aiPrompt=result.question;story.key=result.focus;story.count++;aiRetried=event==='unsure'&&!aiRetried;screen='conversation';}
+  animateScene=true;render();if(screen==='conversation')speakCurrent();
+ }catch(error){if(epoch!==aiEpoch)return;busy='';aiFailure=error.message||'The AI could not respond. Your answer is still here.';pending=text;render();}
+}
+let character='',photoSource=null,photoMask=null,photoOriginal='',photoError='',photoEpoch=0,photoAdjust=false,photoTool='erase';
+let camera=null,cameraError='',cameraEpoch=0,pending='',listening=false,busy='',voiceReady=false,voiceEpoch=0;
+let returnScreen='conversation',revisionKey='',reviewPending=false,bookPage=0,notes='',events=[];
+let baseCanvas=null,inkCanvas=null,drawColor='#ffa500',eraser=false,drawUndo=[],drawCount=0,feedbackEpoch=0,toastTimer;
+const recorder=new VoiceRecorder();
+const DEMO={character:"He's playful, kind, and has super power!",ability:'He saves people in danger like fire.',goal:'He wants to help the villagers.',place:'In a small village in the forest!',problem:"Someone's cooking, and there is a fire.",action:'He saves villagers!',detail:'He flies in the sky and saves the people from the fire!',reason:'He can fly to reach them.',consequence:'Everyone is saved and happy.',ending:'Everyone is saved and happy.'};
+const log=type=>events.push({type,at:Date.now(),key:story.key});
+function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),5000);}
+function stopCamera(){cameraEpoch++;camera?.getTracks().forEach(t=>t.stop());camera=null;}
+function cancelVoice(){aiEpoch++;aiAbort?.abort();voiceEpoch++;recorder.cancel();listening=false;busy='';window.speechSynthesis?.cancel();}
+function closeDialog(){modal.close();}
+function dialog(html){$('#modalContent').innerHTML=html;if(!modal.open)modal.showModal();}
+$('#closeModal').onclick=closeDialog;
+$('#guideButton').onclick=guide;
+$('#modeButton').onclick=toggleAi;
+$('#pauseButton').onclick=()=>pause();
+$('#homeButton').onclick=()=>{if(screen==='welcome')return;dialog('<h2>Start again?</h2><p>The current photo and story will be cleared from this page.</p><div class="button-row"><button class="primary" data-action="reset">Start again</button><button class="secondary" data-action="close">Keep my story</button></div>');};
+function reset(){aiEpoch++;aiAbort?.abort();aiMode=false;aiTranscript=[];aiPrompt='';aiQueued=null;aiFailure='';stopCamera();cancelVoice();photoEpoch++;feedbackEpoch++;$('.feedback')?.remove();closeDialog();story=freshStory();screen='welcome';introStep=0;demo=false;character='';photoSource=null;photoMask=null;pending='';revisionKey='';reviewPending=false;events=[];bookPage=0;drawCount=0;render();}
+function header(){$('#modeButton').textContent=aiMode?'AI: On':'AI: Off';$('#modeButton').setAttribute('aria-pressed',String(aiMode));$('#modeButton').disabled=!!busy||listening;const active=['conversation','world-ready','review','ready','book'].includes(screen);$('#phaseIndicator').innerHTML=active?`<${story.worldDone?'span':'strong'}>Build the world</${story.worldDone?'span':'strong'}><${story.worldDone?'strong':'span'}>Make the story</${story.worldDone?'strong':'span'}>`:'';$('#pauseButton').hidden=!['conversation','world-ready','review'].includes(screen);}
+function render(){header();$('#toast').classList.remove('visible');main.innerHTML='';
+ const renders={welcome:renderWelcome,intro:renderIntro,capture:renderCapture,'photo-busy':renderPhotoBusy,confirm:renderConfirm,draw:renderDrawing,name:renderName,conversation:renderConversation,'world-ready':renderWorldReady,review:renderReview,ready:renderReady,book:renderBook,paused:renderPause};
+ (renders[screen]||renderWelcome)();requestAnimationFrame(fitScenes);window.scrollTo({top:0,behavior:'instant'});
+}
+function characterHTML(cls=''){return character?`<img class="real-character ${cls}" src="${character}" alt="${esc(story.name||'Your character')}" draggable="false">`:sprite();}
+function renderWelcome(){main.innerHTML=`<section class="center-screen">${sprite('guide')}<h1>Let’s make a story together.</h1><button class="primary" data-action="begin">Start</button></section>`;}
+function renderIntro(){const text=["First, we need a character.","Take a photo of a toy or an object."][introStep];main.innerHTML=`<section class="center-screen">${introStep===0?sprite('guide'):''}<h1>${text}</h1><button class="primary" data-action="intro-next">${introStep?'Take a photo':'Next'}</button></section>`;}
+function begin(){if(adultReady){screen='intro';introStep=0;render();speak('First, we need a character.');return;}
+ dialog(`<h2>One quick setup for a grown-up</h2><p>Stay nearby for this five-minute English playtest. The photo, drawing, and recorded voice stay on this device.</p><p>The regular sketch walkthrough uses prepared questions. Live AI questions are available in the grown-up adult-test mode. New AI illustrations are not generated. The optional sketch demo uses your sample conversation and drawings.</p><label class="check-label"><input type="checkbox" id="adultCheck">I’ll stay nearby to help.</label><p></p><button class="primary" id="handoff" disabled>Start</button>`);
+ $('#adultCheck').onchange=e=>$('#handoff').disabled=!e.target.checked;$('#handoff').onclick=()=>{adultReady=true;closeDialog();begin();};
+}
+function renderCapture(){main.innerHTML=`<section class="capture-screen"><div class="camera-stage">${demo?`<div class="camera-placeholder">${sprite('object')}</div>`:'<video id="cameraVideo" autoplay muted playsinline></video><div class="camera-framing" aria-hidden="true"></div>'}<div class="photo-status" id="cameraStatus">${demo?'Your sketch object is in the frame.':esc(cameraError||'Put your object in the middle.')}</div></div><div class="capture-side-lofi"><button class="shutter" data-action="snap" aria-label="Take photo"><img src="${asset('8092d.svg')}" alt=""></button><button class="text-button" data-action="choose-photo">Choose photo</button>${!demo?'<button class="text-button" data-action="device-camera">Device camera</button>':''}<button class="text-button" data-action="back-intro">Back</button></div></section>`;
+ if(!demo)openLiveCamera();
+}
+async function openLiveCamera(){if(camera){const v=$('#cameraVideo');v.srcObject=camera;v.play().catch(()=>{});return;}const epoch=++cameraEpoch;
+ try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});if(epoch!==cameraEpoch||screen!=='capture'){stream.getTracks().forEach(t=>t.stop());return;}camera=stream;const v=$('#cameraVideo');v.srcObject=stream;await v.play();}
+ catch{if(epoch!==cameraEpoch||screen!=='capture')return;cameraError='Ask your grown-up to allow the camera, or choose a photo.';if($('#cameraStatus'))$('#cameraStatus').textContent=cameraError;}
+}
+function imageFrom(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;});}
+async function sketchObject(){const img=await imageFrom(asset('b1a02.svg'));const c=document.createElement('canvas');c.width=320;c.height=280;const ctx=c.getContext('2d');ctx.translate(c.width/2,c.height/2);ctx.rotate(Math.PI/2);ctx.drawImage(img,-128,-150,256,300);return c;}
+async function snap(){if(demo){photoSource=await sketchObject();photoMask=null;character=photoSource.toDataURL();screen='confirm';render();return;}const v=$('#cameraVideo');if(!v?.videoWidth){$('#cameraInput').click();return;}const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);stopCamera();await processPhoto(c);}
+async function loadPhoto(file){if(!file)return;const url=URL.createObjectURL(file);try{if(file.size>25*1024*1024)throw new Error('Please choose a smaller photo.');const img=await imageFrom(url);const c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);stopCamera();await processPhoto(c);}catch(error){toast(error.message||'That photo could not open. Try another one.');}finally{URL.revokeObjectURL(url);$('#photoInput').value='';$('#cameraInput').value='';}}
+$('#photoInput').onchange=e=>loadPhoto(e.target.files[0]);$('#cameraInput').onchange=e=>loadPhoto(e.target.files[0]);
+async function processPhoto(source,x=.5,y=.5){const epoch=++photoEpoch;photoSource=source;photoOriginal=source.toDataURL();photoMask=null;photoError='';photoAdjust=false;screen='photo-busy';render();
+ try{const mask=await segmentObject(source,[{brushMode:1,point:[{x,y}],isCompleted:true}]);if(epoch!==photoEpoch)return;photoMask=mask;const result=trimmed(composite(source,mask));if(result.width<8||result.height<8)throw new Error();character=result.toDataURL();}
+ catch{if(epoch!==photoEpoch)return;photoMask=document.createElement('canvas');photoMask.width=source.width;photoMask.height=source.height;const ctx=photoMask.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,source.width,source.height);character=photoOriginal;photoError='Ask your grown-up to erase the background or try another photo.';photoAdjust=true;}
+ if(epoch!==photoEpoch)return;screen='confirm';render();
+}
+function bars(){return '<div class="loader-bars" aria-hidden="true"><i></i><i></i><i></i></div>';}
+function renderPhotoBusy(){main.innerHTML=`<section class="center-screen" role="status">${bars()}<h1>Finding your character…</h1><p class="bottom-helper">Your photo stays on this device.</p></section>`;}
+function renderConfirm(){main.innerHTML=`<section class="center-screen"><div class="cutout-preview character-pop">${photoAdjust?'<canvas id="maskEditor" class="photo-editor"></canvas>':characterHTML()}</div><h1>Is this your character?</h1>${photoError?`<p class="bottom-helper">${esc(photoError)}</p>`:''}<div class="intro-controls"><button class="secondary" data-action="retake">Take again</button><button class="primary" data-action="confirm-character">Yes</button></div>${!demo?`<button class="text-button" data-action="adjust-cutout">${photoAdjust?'Done adjusting':'Adjust cutout'}</button>`:''}${photoAdjust?'<div class="cutout-tools"><button class="secondary small" data-action="mask-erase">Erase</button><button class="secondary small" data-action="mask-restore">Restore</button><button class="secondary small" data-action="mask-tap">Tap object</button></div>':''}</section>`;if(photoAdjust)bindMask();}
+function canvasPoint(canvas,e){const b=canvas.getBoundingClientRect();const scale=Math.min(b.width/canvas.width,b.height/canvas.height),offx=(b.width-canvas.width*scale)/2,offy=(b.height-canvas.height*scale)/2;return{x:(e.clientX-b.left-offx)/scale,y:(e.clientY-b.top-offy)/scale};}
+function bindMask(){const c=$('#maskEditor');c.width=photoSource.width;c.height=photoSource.height;const draw=()=>{c.getContext('2d').clearRect(0,0,c.width,c.height);c.getContext('2d').drawImage(composite(photoSource,photoMask),0,0);};draw();let last=null;
+ function paint(p){const ctx=photoMask.getContext('2d');ctx.globalCompositeOperation=photoTool==='restore'?'source-over':'destination-out';ctx.strokeStyle='white';ctx.fillStyle='white';ctx.lineWidth=45;ctx.lineCap='round';ctx.beginPath();ctx.moveTo((last||p).x,(last||p).y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,22,0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over';last=p;draw();}
+ c.onpointerdown=e=>{e.preventDefault();const p=canvasPoint(c,e);if(photoTool==='select'){processPhoto(photoSource,p.x/c.width,p.y/c.height);return;}c.setPointerCapture(e.pointerId);last=p;paint(p);};c.onpointermove=e=>{if(last)paint(canvasPoint(c,e));};c.onpointerup=c.onpointercancel=()=>{last=null;character=trimmed(composite(photoSource,photoMask)).toDataURL();};
+}
+function confirmCharacter(){if(!demo&&photoMask){const c=composite(photoSource,photoMask),data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let transparent=0,visible=0;for(let i=3;i<data.length;i+=4){if(data[i]<128)transparent++;else visible++;}if(transparent<10||visible<20){toast('Ask your grown-up to help with the cutout, or take another photo.');return;}character=trimmed(c).toDataURL();}photoSource=null;photoMask=null;releaseSegmenter();baseCanvas=null;inkCanvas=null;drawUndo=[];drawCount=0;screen='draw';render();speak('You can draw on your character. Tap Finish when you’re done.');}
+function renderDrawing(){main.innerHTML=`<section class="drawing-screen"><div class="drawing-head"><p>Draw on your character.</p><button class="primary" data-action="finish-drawing">Finish</button></div><div class="drawing-pad"><canvas id="drawing" width="1024" height="640" aria-label="Draw on your character with your finger"></canvas></div><div class="palette" role="group" aria-label="Drawing tools">${['#ffa500','#111111','#777777','#e16b6b','#6c95c5','#78a87c'].map(c=>`<button class="swatch" style="--color:${c}" data-color="${c}" aria-label="${({'#ffa500':'Orange','#111111':'Black','#777777':'Gray','#e16b6b':'Red','#6c95c5':'Blue','#78a87c':'Green'})[c]} pen" aria-pressed="${!eraser&&drawColor===c}"></button>`).join('')}<button class="tool-button" data-action="eraser" aria-pressed="${eraser}">Eraser</button><button class="tool-button" data-action="undo-draw" ${drawUndo.length?'':'disabled'}>Undo</button></div></section>`;bindDrawing();}
+async function bindDrawing(){const c=$('#drawing');if(!baseCanvas){baseCanvas=document.createElement('canvas');baseCanvas.width=1024;baseCanvas.height=640;inkCanvas=document.createElement('canvas');inkCanvas.width=1024;inkCanvas.height=640;const ctx=baseCanvas.getContext('2d'),img=await imageFrom(character);if(screen!=='draw')return;const scale=Math.min(450/img.naturalWidth,400/img.naturalHeight);ctx.drawImage(img,(1024-img.naturalWidth*scale)/2,(640-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);}if(screen!=='draw'||!$('#drawing'))return;drawDrawing();let last=null;
+ c.onpointerdown=e=>{e.preventDefault();drawUndo.push(inkCanvas.getContext('2d').getImageData(0,0,1024,640));if(drawUndo.length>12)drawUndo.shift();last=canvasPoint(c,e);c.setPointerCapture(e.pointerId);paint(last);};
+ function paint(p){const ctx=inkCanvas.getContext('2d');ctx.globalCompositeOperation=eraser?'destination-out':'source-over';ctx.lineWidth=eraser?38:9;ctx.strokeStyle=drawColor;ctx.fillStyle=drawColor;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,eraser?19:4.5,0,Math.PI*2);ctx.fill();last=p;drawDrawing();}
+ c.onpointermove=e=>{if(last){e.preventDefault();for(const p of e.getCoalescedEvents?.()||[e])paint(canvasPoint(c,p));}};c.onpointerup=c.onpointercancel=()=>{if(last){last=null;drawCount++;const b=document.querySelector('[data-action="undo-draw"]');if(b)b.disabled=false;}};
+}
+function drawDrawing(){const c=$('#drawing');if(!c||!baseCanvas||!inkCanvas)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,1024,640);ctx.drawImage(baseCanvas,0,0);ctx.drawImage(inkCanvas,0,0);}
+async function finishDrawing(){if(!baseCanvas)return;const c=document.createElement('canvas');c.width=1024;c.height=640;c.getContext('2d').drawImage(baseCanvas,0,0);c.getContext('2d').drawImage(inkCanvas,0,0);character=trimmed(c).toDataURL();await feedback('Your character is ready!',null,true);screen='name';render();speak('What is your character’s name?');}
+function renderName(){main.innerHTML=`<section class="center-screen name-screen"><div class="character-preview character-pop">${characterHTML()}</div><form class="name-form" id="nameForm"><label for="nameInput">What is your character’s name?</label><input id="nameInput" autocomplete="off" maxlength="24" value="${esc(story.name)}" enterkeyhint="done" spellcheck="false"><button class="primary" type="submit">Done</button></form><button class="text-button" data-action="skip-name">Name it later</button></section>`;$('#nameForm').onsubmit=e=>{e.preventDefault();saveName($('#nameInput').value);};}
+async function saveName(name){name=name.trim();if(name&&screenInput(name)!=='review'){toast('Let’s choose a story name without private details.');return;}story.name=name;$('#nameInput')?.blur();await feedback(name?`${name} is its name!`:'Your character is ready.',null,true);firstQuestion(story);if(aiMode)aiPrompt='How does your character usually act?';screen='conversation';render();speakCurrent();}
+function sceneStage(){if(story.facts.ending)return 4;if(story.facts.action||story.facts.detail)return 3;if(story.facts.problem)return 2;if(story.facts.place)return 1;return 0;}
+function sceneMarkup(stage=sceneStage()){if(demo&&stage>0){const id=({1:'19:1943',2:'19:2052',3:'19:2528',4:'19:2592'})[stage];return `<div class="figma-scene-holder"><div class="figma-viewport"><div class="figma-rotated">${SCENES[id].map(l=>`<div class="figma-layer" data-node-id="${l.node}" style="left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px"><div style="inset:${l.inset}"><img src="${asset(l.file)}" alt=""></div></div>`).join('')}</div></div></div><span class="sample-label">Sketch demo</span>`;}
+ const f=story.facts;return `<div class="scene-words">${stage>0&&f.place?`<div class="word-note">${esc(f.place)}</div>`:''}${stage>1&&f.problem?`<div class="word-note">${esc(f.problem)}</div>`:''}</div><div class="scene-character ${stage===3&&/\b(fl(y|ies|ying)|flew)\b/i.test((f.action||'')+' '+(f.detail||''))?'character-fly':''}" id="sceneCharacter">${characterHTML()}</div>${stage>2?`<p class="scene-bottom">${esc(stage===4?f.ending||f.consequence:f.detail||f.action||'')}</p>`:!f.place?'<p class="empty-scene-label">Your story will appear here.</p>':''}`;
+}
+function fitScenes(){document.querySelectorAll('.figma-viewport').forEach(v=>{const b=v.parentElement.getBoundingClientRect();v.style.transform=`scale(${Math.min(b.width/1194,b.height/578)})`;});}
+window.addEventListener('resize',fitScenes);
+function voiceMarkup(){return `<div class="voice-area">${busy?`${bars()}<p class="voice-caption" role="status">${esc(busy)}</p><button class="text-button" data-action="cancel-listening">Cancel</button>`:`<button class="mic-button ${listening?'listening':''}" data-action="talk" aria-label="${listening?'Done talking':'Tap to talk'}" aria-pressed="${listening}"><img src="${asset('b66bd.svg')}" alt=""></button>${aiFailure?`<div class="ai-error" role="alert">${esc(aiFailure)}</div>`:''}<p class="voice-caption ${pending?'heard':''}" aria-live="polite">${esc(pending|| (listening?'I’m listening. Tap when you’re done.':'Tap to talk'))}</p>${pending?'<div class="voice-actions"><button class="primary" data-action="keep-answer">Keep it</button><button class="secondary" data-action="say-again">Say again</button></div>':''}`}</div>${!busy&&!pending&&!listening?`<div class="voice-small"><button class="text-button" data-action="hear">Hear again</button><button class="text-button" data-action="unsure">I don’t know yet</button>${allowTyping?'<button class="text-button" data-action="type">Type instead</button>':''}</div>${demo?'<div class="voice-small"><button class="demo-answer" data-action="sample-answer">Use sample answer</button></div>':''}`:''}`;}
+function renderConversation(){const world=!story.worldDone,prompt=reviewPending?'Is there anything you’d like to change?':currentPrompt(),kicker=world?`Tell me about ${story.name||'your character'}`:`Let’s build ${story.name?story.name+'’s':'your'} story`;
+ main.innerHTML=world?`<section class="conversation character-conversation"><div class="character-spot">${characterHTML('character-image')}</div><div class="question-area"><p class="question-kicker">${esc(kicker)}${aiMode?' · AI':''}</p><h1 id="questionText">${esc(prompt)}</h1>${voiceMarkup()}</div></section>`:`<section class="conversation story-conversation"><div class="story-scene" aria-label="Your story scene">${sceneMarkup()}</div><div class="story-question"><div><p class="question-kicker">${esc(kicker)}${aiMode?' · AI':''}</p><h1 id="questionText">${esc(prompt)}</h1></div><div>${voiceMarkup()}</div></div></section>`;
+ if(animateScene){document.querySelector('.story-scene')?.classList.add('scene-enter');animateScene=false;}
+ bindCharacterDrag();
+}
+function bindCharacterDrag(){const el=$('#sceneCharacter');if(!el)return;let start=null;el.onpointerdown=e=>{start={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);};el.onpointermove=e=>{if(!start)return;const b=el.parentElement.getBoundingClientRect();const x=Math.max(-b.width*.3,Math.min(b.width*.3,e.clientX-start.x)),y=Math.max(-b.height*.2,Math.min(b.height*.2,e.clientY-start.y));el.style.transform=`translate(${x}px,${y}px)`;};el.onpointerup=el.onpointercancel=()=>start=null;}
+async function toggleTalk(){if(busy)return;if(pending){pending='';render();}
+ if(listening){const epoch=voiceEpoch;listening=false;busy='Listening to your words…';render();try{const blob=await recorder.stop(),text=await transcribeAudio(blob);if(epoch!==voiceEpoch||screen!=='conversation')return;busy='';receive(text);}catch{if(epoch!==voiceEpoch)return;busy='';render();toast('I didn’t catch that. Can you say it again?');}return;}
+ const epoch=++voiceEpoch;window.speechSynthesis?.cancel();busy=voiceReady?'Opening the microphone…':'Getting ready to listen…';render();
+ try{if(!voiceReady){await warmupVoice();voiceReady=true;}if(epoch!==voiceEpoch||screen!=='conversation')return;await recorder.start();if(epoch!==voiceEpoch||screen!=='conversation'){recorder.cancel();return;}busy='';listening=true;render();recorder.timer=setTimeout(()=>{if(listening)toggleTalk();},20000);log('listening');}
+ catch{if(epoch!==voiceEpoch)return;recorder.cancel();busy='';render();toast('Ask your grown-up to allow the microphone or help you answer.');}
+}
+function receive(raw){const text=String(raw||'').trim();if(!text||/^\s*(\[.*\]|thank you for watching[.!]?|you[.!]?)\s*$/i.test(text)){render();toast('I didn’t catch that. Can you say it again?');return;}
+ if(/^(stop|take a break|i want to stop|i need a break)[.!]?$/i.test(text)){pause();return;}
+ if(/^(i (don.t|do not) know|not sure|i.m not sure|skip)[.!]?$/i.test(text)){unsure();return;}
+ if(reviewPending&&/^(no|nope|nothing|no thanks|it.s done|i.m done|done|no changes)[.!]?$/i.test(text)){screen='ready';reviewPending=false;render();return;}
+ const route=screenInput(text);if(route!=='review'){boundary(route);return;}pending=text.slice(0,260);render();
+}
+async function keepAnswer(){if(!pending)return;if(aiMode&&!reviewPending&&!revisionKey){await aiFollow(pending,'answer');return;}const text=pending;pending='';log('answer-confirmed');if(reviewPending){story.facts.addition=text;await feedback('Your words are in the story.',text);reviewPending=false;screen='ready';render();return;}
+ if(revisionKey){if(revisionKey==='ending'&&story.facts.consequence===story.facts.ending)story.facts.consequence=text;story.facts[revisionKey]=text;if(demo&&text!==DEMO[revisionKey])demo=false;revisionKey='';await feedback('You changed that part.',text);screen='review';render();return;}
+ const answeredPrompt=currentPrompt();accept(story,text);if(story.history.length)story.history[story.history.length-1].question=answeredPrompt;aiPrompt='';await feedback('I heard you.',text,true);screen=advanceStory(story);animateScene=true;render();if(screen==='conversation')speakCurrent();else if(screen==='world-ready')speak('Now, let’s make the story.');else if(screen==='review')speak('Is there anything you’d like to change?');
+}
+function feedback(title,text,showCharacter=false){const epoch=++feedbackEpoch;return new Promise(resolve=>{const el=document.createElement('section');let finished=false,timer;el.className='feedback';el.setAttribute('role','status');el.innerHTML=`${showCharacter?`<div class="feedback-image">${characterHTML()}</div>`:'<span class="feedback-symbol" aria-hidden="true">✓</span>'}<h2>${esc(title)}</h2>${text?`<p>${esc(text)}</p>`:''}<button class="primary" id="feedbackContinue">Continue</button>`;document.body.append(el);const done=()=>{if(finished||epoch!==feedbackEpoch)return;finished=true;clearTimeout(timer);el.remove();resolve();};$('#feedbackContinue').onclick=done;timer=setTimeout(done,Math.min(5000,Math.max(2300,(text||title).length*45)));});}
+function unsure(){cancelVoice();pending='';if(reviewPending){reviewPending=false;screen='ready';render();return;}if(revisionKey){revisionKey='';screen='review';render();return;}if(aiMode){aiFollow('', 'unsure');return;}const result=unsureStory(story);screen=result==='retry'?'conversation':result;render();if(screen==='conversation')speakCurrent();}
+function boundary(route){cancelVoice();pending='';if(route==='break'){pause();return;}if(route==='adult-help'){pause(true);return;}dialog(`<div class="boundary-screen"><h2>Let’s leave that part out.</h2><p>${route==='personal'?'We don’t need private details for our story.':'You can change that part in your own way.'}</p><div class="button-row"><button class="primary" data-action="boundary-retry">Try again</button><button class="secondary" data-action="pause">Take a break</button></div></div>`);}
+function speak(text){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices();u.voice=voices.find(v=>v.localService&&/^en[-_]/i.test(v.lang))||(!aiMode?voices.find(v=>/^en[-_]/i.test(v.lang)):null)||null;if(aiMode&&!u.voice)return;u.lang='en-US';u.rate=.85;speechSynthesis.speak(u);}
+function speakCurrent(){speak(reviewPending?'Is there anything you’d like to change?':currentPrompt());}
+function renderWorldReady(){main.innerHTML=`<section class="center-screen"><div class="cutout-preview character-pop">${characterHTML()}</div><h1>Now, let’s make the story.</h1><button class="primary" data-action="start-story">Let’s start</button></section>`;}
+function renderReview(){main.innerHTML=`<section class="center-screen review-screen"><div class="story-scene" aria-label="Your story so far">${sceneMarkup()}</div><h1>Is there anything you’d like to change?</h1><div class="review-actions"><button class="secondary" data-action="change-part">Change a part</button><button class="primary" data-action="story-ready">Keep my story</button></div><button class="text-button" data-action="add-more">Add something</button></section>`;}
+function renderReady(){main.innerHTML=`<section class="center-screen"><div class="cutout-preview character-pop">${characterHTML()}</div><p>${esc(story.name?story.name+'’s':'Your')} ${story.facts.ending?'story is ready.':'story so far.'}</p><h1>Shall we look at your story?</h1><button class="primary" data-action="open-book">See my story</button></section>`;}
+function renderBook(){const pages=storyPages(story);if(story.facts.addition)pages.push({title:'One more thing',text:story.facts.addition,key:'addition',scene:4});bookPage=Math.max(0,Math.min(bookPage,pages.length));const page=pages[bookPage-1];main.innerHTML=`<section class="book-screen"><div class="book-spread ${bookPage===0?'book-cover':''}"><article class="book-leaf">${bookPage===0?'<p>Made by you</p>':`<span class="page-number">Page ${bookPage}</span><div class="story-scene" aria-label="Story illustration">${sceneMarkup(page.scene)}</div>`}</article><article class="book-leaf">${bookPage===0?`<div class="character-preview">${characterHTML()}</div><h1>${esc(story.name?story.name+'’s':'My')} Story</h1><p>Made by you</p>`:`<h2>${esc(page.title)}</h2><p>${esc(page.text)}</p>`}</article></div><div class="book-navigation">${bookPage>0?'<button class="secondary" data-action="book-back">Back</button>':''}<button class="primary" data-action="${bookPage<pages.length?'book-next':'book-done'}">${bookPage<pages.length?'Next':'Done'}</button><button class="text-button" data-action="download">Keep a copy</button><button class="text-button" data-action="review-story">Change my story</button></div></section>`;}
+function pause(real=false){stopCamera();cancelVoice();pending='';returnScreen=screen;screen='paused';reviewPending=reviewPending&&returnScreen==='conversation';renderPause(real);header();closeDialog();log('paused');}
+function renderPause(real=false){main.innerHTML=`<section class="center-screen"><h1>${real?'Thank you for telling me.':'Take your time.'}</h1><p>${real?'Let’s pause and get a trusted grown-up to help.':'Your story can wait.'}</p><div class="intro-controls">${real?'':'<button class="primary" data-action="resume">Back to my story</button>'}<button class="secondary" data-action="finish-now">Finish for now</button></div></section>`;}
+function typeAnswer(){dialog(`<h2>${esc(reviewPending?'What would you like to add?':currentPrompt())}</h2><form id="typingForm" class="typing-form"><label class="sr-only" for="typedWords">Your words</label><textarea id="typedWords" maxlength="260" placeholder="Your words…"></textarea><button class="primary" type="submit">Done</button></form>`);$('#typingForm').onsubmit=e=>{e.preventDefault();const v=$('#typedWords').value;closeDialog();receive(v);};$('#typedWords').focus();}
+function changePart(){const keys=ORDER.filter(k=>story.facts[k]);dialog(`<h2>Which part would you like to change?</h2><div class="review-list">${keys.map(k=>`<button data-revise="${k}"><strong>${esc(PROMPTS[k][0])}</strong>${esc(story.facts[k])}</button>`).join('')}</div>`);}
+function guide(){cancelVoice();stopCamera();dialog(`<h2>For grown-ups</h2><div class="guide-card"><h3>Live AI conversation — adult test</h3><p>Try connected questions with fictional answers. Only confirmed text goes to OpenAI. Photos, drawings, and recordings stay on this device. The local AI preview has a persistent $1 total test limit.</p><p></p><button class="secondary small" data-action="ai-setup">Start AI test</button><p class="inline-status">Hosted setup is pending; use the local AI preview for this test.</p></div><div class="guide-card"><h3>Before handing over the iPad</h3><p>Stay nearby. Camera cutouts and English speech recognition run on this device. Voice recognition may take a moment on iPad. Prepare it once before testing.</p><p></p><button class="secondary small" data-action="prepare">${voiceReady?'Listening is ready':'Prepare listening'}</button><p id="prepareStatus" class="speech-status" role="status"></p></div><label class="check-label"><input type="checkbox" id="typingToggle" ${allowTyping?'checked':''}>Show “Type instead” as a fallback</label><p></p><div class="guide-card"><h3>Try the Figma sketch</h3><p>Starts a separate sample session using the sketch object, the answers from our role-play, and your illustrated scenes. New child stories show their own photo and words; no AI images are generated.</p><p></p><button class="secondary small" data-action="demo">Start sketch demo</button></div><div class="guide-card"><h3>Test controls</h3><p>The child supplies every story idea. Up to eight story questions, including one rephrase per question. Unsure twice means skip. Mild fantasy conflict is allowed. Word screening is only an aid; pause for real distress.</p><p></p><button class="secondary small" data-action="facilitate">Enter the child’s words</button><button class="quiet small" data-action="finish-now">Finish for now</button></div><label class="field">Private test notes<textarea id="testNotes" maxlength="3000">${esc(notes)}</textarea></label><p></p><button class="secondary small" data-action="download-notes">Download notes</button><p class="guide-detail">A refresh clears the current photo, voice, and story. Regular sketch sessions stay local. In adult AI-test mode, confirmed conversation text is sent to OpenAI to generate each next question. It is not saved by this app. AI images are not generated.</p>`);
+ $('#typingToggle').onchange=e=>{allowTyping=e.target.checked;if(screen==='conversation')render();};$('#testNotes').oninput=e=>notes=e.target.value;
+}
+async function prepare(){const el=$('#prepareStatus');if(el)el.textContent='Getting listening ready on this device…';try{await warmupVoice();voiceReady=true;if($('#prepareStatus'))$('#prepareStatus').textContent='Ready. Try a short answer before handing over the iPad.';}catch{if($('#prepareStatus'))$('#prepareStatus').textContent='Listening could not start here. Enable the typing fallback or enter the child’s words.';}}
+function downloadFile(content,name,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+function downloadStory(){downloadFile(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Story</title><style>body{font:22px/1.5 Arial;max-width:800px;margin:40px auto;padding:24px}img{max-width:300px;max-height:300px}section{border-top:1px solid #ddd;padding:20px 0}p{white-space:pre-wrap}</style><h1>${esc(story.name?story.name+'’s':'My')} Story</h1><img src="${character}" alt="My character">${storyPages(story).map(p=>`<section><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p></section>`).join('')}${story.facts.addition?`<section><h2>One more thing</h2><p>${esc(story.facts.addition)}</p></section>`:''}</html>`,'my-story.html','text/html');}
+document.addEventListener('click',async e=>{
+ const color=e.target.closest('[data-color]');if(color){drawColor=color.dataset.color;eraser=false;renderDrawing();return;}
+ const revise=e.target.closest('[data-revise]');if(revise){revisionKey=revise.dataset.revise;story.key=revisionKey;if(aiMode)aiPrompt=PROMPTS[revisionKey][0];closeDialog();pending='';screen='conversation';render();speakCurrent();return;}
+ const action=e.target.closest('[data-action]')?.dataset.action;if(!action)return;
+ switch(action){
+ case 'close':closeDialog();if(screen==='capture')openLiveCamera();break;
+ case 'reset':reset();break;
+ case 'ai-setup':setupAi();break;
+ case 'ai-retry':if(pending)aiFollow(pending,'answer');else aiFollow('','unsure');break;
+ case 'begin':begin();break;
+ case 'intro-next':if(introStep===0){introStep=1;render();speak('Take a photo of a toy or an object.');}else{screen='capture';render();}break;
+ case 'back-intro':stopCamera();screen='intro';introStep=1;render();break;
+ case 'snap':await snap();break;
+ case 'choose-photo':$('#photoInput').click();break;
+ case 'device-camera':stopCamera();$('#cameraInput').click();break;
+ case 'retake':photoEpoch++;character='';photoSource=null;photoMask=null;screen='capture';render();break;
+ case 'adjust-cutout':photoAdjust=!photoAdjust;renderConfirm();break;
+ case 'mask-erase':photoTool='erase';break;
+ case 'mask-restore':photoTool='restore';break;
+ case 'mask-tap':photoTool='select';toast('Tap the middle of your object.');break;
+ case 'confirm-character':confirmCharacter();break;
+ case 'finish-drawing':await finishDrawing();break;
+ case 'eraser':eraser=!eraser;renderDrawing();break;
+ case 'undo-draw':if(drawUndo.length){inkCanvas.getContext('2d').putImageData(drawUndo.pop(),0,0);renderDrawing();}break;
+ case 'skip-name':saveName('');break;
+ case 'start-story':if(aiMode&&aiQueued){story.worldDone=true;aiPrompt=aiQueued.question;story.key=aiQueued.focus;story.count++;aiQueued=null;screen='conversation';}else screen=startStory(story);render();speakCurrent();break;
+ case 'talk':await toggleTalk();break;
+ case 'cancel-listening':cancelVoice();render();break;
+ case 'hear':speakCurrent();break;
+ case 'unsure':unsure();break;
+ case 'type':typeAnswer();break;
+ case 'keep-answer':await keepAnswer();break;
+ case 'say-again':pending='';render();break;
+ case 'sample-answer':receive(reviewPending?'Nothing else.':DEMO[story.key]||'Everyone is happy.');break;
+ case 'boundary-retry':closeDialog();if(reviewPending||revisionKey){render();break;}unsure();break;
+ case 'story-ready':reviewPending=false;screen='ready';render();break;
+ case 'add-more':reviewPending=true;story.worldDone=true;screen='conversation';render();speakCurrent();break;
+ case 'change-part':changePart();break;
+ case 'open-book':bookPage=0;screen='book';render();break;
+ case 'book-next':bookPage++;render();break;
+ case 'book-back':bookPage--;render();break;
+ case 'book-done':screen='ready';render();break;
+ case 'review-story':screen='review';render();break;
+ case 'pause':pause();break;
+ case 'resume':screen=returnScreen;render();if(screen==='conversation')speakCurrent();break;
+ case 'finish-now':stopCamera();cancelVoice();closeDialog();screen='review';render();break;
+ case 'download':downloadStory();break;
+ case 'prepare':prepare();break;
+ case 'facilitate':closeDialog();if(screen!=='conversation'){toast('Start the conversation first.');break;}typeAnswer();break;
+ case 'demo':demo=true;adultReady=true;reset();demo=true;screen='intro';introStep=1;render();toast('Sketch demo: use sample answers to step through your drawings.');break;
+ case 'download-notes':downloadFile(JSON.stringify({prototype:'Figma sketch playtest',maxQuestions:LIMIT,questionsUsed:story.count,sampleSession:demo,observations:notes,events},null,2),'story-test-notes.json','application/json');break;
+ }
+});
+window.addEventListener('pagehide',()=>{stopCamera();cancelVoice();});
+render();

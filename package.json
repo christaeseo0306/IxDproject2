@@ -1,0 +1,19 @@
+{
+  "name": "little-story-lab",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 4173 --directory dist",
+    "start:ai": "node --env-file=.env.local server/local.mjs"
+  },
+  "description": "A low-fidelity iPad storytelling prototype with local speech/cutout tools and an optional adult AI conversation test.",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/christaeseo0306/IxDproject2.git"
+  }
+}

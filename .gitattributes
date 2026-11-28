@@ -1,0 +1,7 @@
+dist/vendor/** linguist-vendored
+dist/models/** linguist-generated
+dist/speech-models/** linguist-generated
+dist/sketch-assets/** linguist-generated
+*.bin binary
+*.onnx binary
+*.wasm binary

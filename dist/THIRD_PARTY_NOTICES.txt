@@ -1,0 +1,19 @@
+Little Story Lab uses MediaPipe Tasks Vision 1.2.3 and the MagicTouch interactive segmentation model, made by Google / the MediaPipe Authors.
+
+MediaPipe Tasks Vision: https://www.npmjs.com/package/@mediapipe/tasks-vision
+Source: https://github.com/google-ai-edge/mediapipe
+License: Apache License 2.0. See vendor/mediapipe/LICENSE and associated package notices.
+
+MagicTouch model:
+https://storage.googleapis.com/mediapipe-models/interactive_segmenter_v2/magic_touch/int8/1/interactive_segmentation.task
+Documentation and model card:
+https://developers.google.com/edge/mediapipe/solutions/vision/interactive_segmenter
+https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MagicTouch.pdf
+
+All photo processing runs in the visitor's browser. No photo is sent to Google or OpenAI by this application.
+
+On-device English speech recognition uses Hugging Face Transformers.js 3.8.1 (Apache-2.0), ONNX Runtime Web (MIT), and onnx-community/whisper-tiny.en (Apache-2.0 conversion of OpenAI Whisper). Library licenses and notices are in vendor/transformers/LICENSE and the browser bundle.
+https://github.com/huggingface/transformers.js
+https://github.com/microsoft/onnxruntime
+https://huggingface.co/onnx-community/whisper-tiny.en
+Model weights are quantized and packaged in verified parts; no recording is sent to Hugging Face, Microsoft, or OpenAI.
