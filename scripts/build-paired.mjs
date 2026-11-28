@@ -16,5 +16,5 @@ await writeFile(resolve(dist,'server/index.js'),shared+'\n'+worker);
 const source=JSON.parse(await readFile(resolve(root,'.openai/hosting.json'),'utf8'));
 const manifest={...source,d1:'DB',r2:null};delete manifest.static;
 await writeFile(resolve(dist,'.openai/hosting.json'),JSON.stringify(manifest,null,2)+'\n');
-await writeFile(resolve(dist,'server/wrangler.json'),JSON.stringify({name:'little-story-lab-paired',main:'index.js',compatibility_date:'2026-05-15',assets:{directory:'../client',binding:'ASSETS',run_worker_first:['/api/*','/tv','/ipad','/solo','/']},d1_databases:[{binding:'DB',database_name:'site-creator-d1',database_id:'00000000-0000-4000-8000-000000000000'}]},null,2)+'\n');
+await writeFile(resolve(dist,'server/wrangler.json'),JSON.stringify({name:'little-story-lab-paired',main:'index.js',compatibility_date:'2026-05-15',assets:{directory:'../client',binding:'ASSETS',run_worker_first:['/api/*','/tv','/ipad','/solo','/questions','/api/questions/*','/']},d1_databases:[{binding:'DB',database_name:'site-creator-d1',database_id:'00000000-0000-4000-8000-000000000000'}]},null,2)+'\n');
 console.log('Prepared paired Worker and static assets. No deployment or paid AI calls were made.');

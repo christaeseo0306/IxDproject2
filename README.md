@@ -89,7 +89,7 @@ npm test
 npm run build:paired
 ```
 
-The 38 offline checks cover story flow, input routing, mocked AI contracts, budget enforcement and paired sessions. The same pairing scenarios run against memory storage and the D1 SQL adapter using local SQLite. They test permissions, reconnection, stale writes, media validation, expiry and deletion. They make no paid model requests.
+The 58 offline checks cover story flow, input routing, mocked AI contracts, budget enforcement and paired sessions. The same pairing scenarios run against memory storage and the D1 SQL adapter using local SQLite. They test permissions, reconnection, stale writes, media validation, expiry and deletion. They make no paid model requests.
 
 `build:paired` prepares ignored `dist/client/`, `dist/server/` and `dist/.openai/` outputs. The Worker handles session endpoints and serves the existing assets. `.openai/hosting.json` preserves the Site identity and declares the `DB` binding; `drizzle/` contains the bounded session schema migration. The built target still needs a real hosted deployment check.
 
@@ -105,6 +105,8 @@ The 38 offline checks cover story flow, input routing, mocked AI contracts, budg
 | `drizzle/` | Temporary-session database schema |
 | `server/local.mjs`, `server/story-ai.mjs` | Original adult-only AI preview |
 | `dist/vendor/`, `dist/models/`, `dist/speech-models/` | Bundled local cutout and transcription assets |
+
+For the separate text-only conversation test, see [QUESTION_LAB.md](QUESTION_LAB.md). The agreed behavior is collected in [CONVERSATION_PRINCIPLES.md](CONVERSATION_PRINCIPLES.md).
 
 Four design principles: child-friendly language; an obvious next action; big, expressive feedback on the TV; consistent, forgiving controls on the iPad. See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for project context and [PAIRED_TEST_GUIDE.md](PAIRED_TEST_GUIDE.md) for the walkthrough.
 

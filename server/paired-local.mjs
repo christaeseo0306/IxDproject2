@@ -16,8 +16,9 @@ const server=http.createServer(async(req,res)=>{
    const request=new Request(`http://${host}${req.url}`,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
    const result=await api(request);res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
   }
+  if(path==='/api/questions/status'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({available:false,remainingCalls:0,reason:'Open the separate local question lab on port 4176 for API testing. The written example is free here.'}));return;}
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
-  const aliases={'/':'/index.html','/tv':'/tv.html','/ipad':'/ipad.html','/solo':'/solo.html'};
+  const aliases={'/':'/index.html','/tv':'/tv.html','/ipad':'/ipad.html','/solo':'/solo.html','/questions':'/questions.html'};
   const file=resolve(root,'.'+decodeURIComponent(aliases[path]||path));
   if(!file.startsWith(root+sep)||file.includes(`${sep}server${sep}`)||file.includes(`${sep}.openai${sep}`)){res.writeHead(404);res.end();return;}
   const info=await stat(file);if(!info.isFile())throw new Error('Not a file.');

@@ -18,3 +18,4 @@ my-little-story.html
 dist/client/
 dist/server/
 dist/.openai/
+question-lab-review*.json

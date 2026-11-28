@@ -8,7 +8,8 @@
     "start": "node server/paired-local.mjs",
     "start:ai": "node --env-file=.env.local server/local.mjs",
     "start:solo": "python3 -m http.server 4174 --directory dist",
-    "build:paired": "node scripts/build-paired.mjs"
+    "build:paired": "node scripts/build-paired.mjs",
+    "start:questions": "node server/question-lab-local.mjs"
   },
   "description": "A low-fidelity iPad storytelling prototype with local speech/cutout tools and an optional adult AI conversation test.",
   "engines": {
