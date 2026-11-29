@@ -17,7 +17,21 @@ let animateScene=false;
 let aiMode=false,aiPrompt='',aiTranscript=[],aiQueued=null,aiAfterDraw=null,aiRetried=false,aiFailure='',aiEpoch=0,aiAbort=null,aiAdultConfirmed=false;
 let questionToken='',usageSessionId=crypto.randomUUID(),aiModel='gpt-6-luna',aiClarifications=0,aiAllowance=null;
 let imageMode=false,imagePlan=null,backgroundState=null,imageAllowance=null;
+let initialSetupActive=false;
 function currentPrompt(){return aiPrompt||question(story);}
+async function showInitialAiSetup(){
+ if(!pair)return;
+ initialSetupActive=true;$('#closeModal').hidden=true;
+ dialog('<h2>Choose your AI settings</h2><p class="pair-help">A grown-up chooses what this test will use. You can change these later.</p><div class="guide-card" role="status">Checking API availability…</div>');
+ const [questionStatus,imageStatusData]=await Promise.all([contextualStatus().catch(()=>({available:false,reason:'Question API is unavailable.'})),imageStatus().catch(()=>({generationEnabled:false,reason:'Image API is unavailable.'}))]);
+ const questionAvailable=questionStatus.available&&questionStatus.remainingCalls>0,imageAvailable=imageStatusData.generationEnabled&&imageStatusData.remainingCalls>0;
+ const imageAvailability=imageAvailable?imageStatusData.remainingCalls+' image call(s) available':imageStatusData.generationEnabled&&imageStatusData.remainingCalls<1?'0 image calls remaining':imageStatusData.reason||'Not available';
+ dialog(`<h2>Choose your AI settings</h2><p class="pair-help">A grown-up chooses what this test will use. Off uses prepared questions and sketch backgrounds.</p><div class="ai-setup-grid"><label class="guide-card ai-setup-choice"><span><strong>Contextual Question AI</strong><small>${questionAvailable?questionStatus.remainingCalls+' test call(s) available':esc(questionStatus.reason||'Not available')}</small></span><input type="checkbox" id="initialQuestionAi" ${questionAvailable?'':'disabled'}></label><label class="guide-card ai-setup-choice"><span><strong>AI Image Generation</strong><small>${esc(imageAvailability)}</small></span><input type="checkbox" id="initialImageAi" ${imageAvailable?'':'disabled'}></label></div><label class="field">Question model<select id="initialAiModel"><option value="gpt-6-luna">Economy · GPT-6 Luna</option><option value="gpt-6.2-sol">Compare quality · GPT-6.2 Sol</option></select></label><label class="check-label"><input type="checkbox" id="initialAdultCheck"><span>I am an adult using fictional answers and approve paid API use for the options selected above.</span></label><p class="inline-status" id="initialSetupStatus">Both APIs are Off. Starting this way makes no paid calls.</p><button class="primary" id="initialSetupStart">Start with these settings</button>`);
+ const q=$('#initialQuestionAi'),i=$('#initialImageAi'),consent=$('#initialAdultCheck'),button=$('#initialSetupStart'),status=$('#initialSetupStatus'),model=$('#initialAiModel');
+ const update=()=>{const paid=q.checked||i.checked;consent.disabled=!paid;if(!paid)consent.checked=false;button.disabled=paid&&!consent.checked;model.disabled=!q.checked;status.textContent=!paid?'Both APIs are Off. Starting this way makes no paid calls.':`${q.checked?'Contextual questions On':'Prepared questions'} · ${i.checked?'AI backgrounds On':'Sketch backgrounds'}`;};
+ q.onchange=i.onchange=consent.onchange=update;update();
+ button.onclick=async()=>{button.disabled=true;button.textContent='Applying settings…';try{if(q.checked){aiModel=model.value;const data=await startContextualSession({adultRoleplay:true,allowPaid:true});questionToken=data.token;usageSessionId=data.usageSessionId||usageSessionId;aiAllowance=data;aiMode=true;aiAdultConfirmed=true;aiTranscript=[];aiPrompt='';log('question-ai-on');}if(i.checked){imageMode=true;imageAllowance=imageStatusData;log('image-ai-on');}adultReady=true;initialSetupActive=false;$('#closeModal').hidden=false;closeDialog();render();}catch(error){status.textContent=error.message;button.disabled=false;button.textContent='Start with these settings';}};
+}
 async function setupPairedAi(){
  if(!pair||busy||listening)return;
  const status=await contextualStatus();
@@ -110,13 +124,15 @@ function clearScan(){scanFrame=null;scanCandidates=[];scanBusy=false;}
 function cancelVoice(){aiEpoch++;aiAbort?.abort();voiceEpoch++;recorder.cancel();listening=false;busy='';window.speechSynthesis?.cancel();pair?.silence();}
 function closeDialog(){modal.close();if(pairFeedback){pairFeedback=null;pair?.sync();}}
 function dialog(html){$('#modalContent').innerHTML=html;if(!modal.open)modal.showModal();}
-$('#closeModal').onclick=closeDialog;
+$('#closeModal').onclick=()=>{if(!initialSetupActive)closeDialog();};
+modal.addEventListener('cancel',event=>{if(initialSetupActive)event.preventDefault();});
 $('#guideButton').onclick=guide;
 $('#modeButton').onclick=toggleAi;
 if($('#imageModeButton'))$('#imageModeButton').onclick=toggleImage;
+if($('#startOverButton'))$('#startOverButton').onclick=()=>dialog('<h2>Start completely over?</h2><p>This clears the current character, story, generated background, and AI settings. The TV pairing stays connected.</p><div class="button-row"><button class="danger" data-action="start-over">Clear and start over</button><button class="secondary" data-action="close">Keep my story</button></div>');
 $('#pauseButton').onclick=()=>pause();
 $('#homeButton').onclick=()=>{if(screen==='welcome')return;dialog('<h2>Start again?</h2><p>The current photo and story will be cleared from this page.</p><div class="button-row"><button class="primary" data-action="reset">Start again</button><button class="secondary" data-action="close">Keep my story</button></div>');};
-function reset(){aiEpoch++;aiAbort?.abort();if(questionToken)endContextualSession(questionToken);questionToken='';usageSessionId=crypto.randomUUID();aiMode=false;aiTranscript=[];aiPrompt='';aiQueued=null;aiAfterDraw=null;aiFailure='';aiClarifications=0;imageMode=false;imagePlan=null;backgroundState=null;imageAllowance=null;stopCamera();clearScan();cancelVoice();photoEpoch++;feedbackEpoch++;$('.feedback')?.remove();closeDialog();story=freshStory();screen='welcome';introStep=0;demo=false;character='';photoSource=null;photoMask=null;pending='';revisionKey='';reviewPending=false;events=[];bookPage=0;drawCount=0;render();}
+function reset(showSetup=false){aiEpoch++;aiAbort?.abort();if(questionToken)endContextualSession(questionToken);questionToken='';usageSessionId=crypto.randomUUID();aiMode=false;aiTranscript=[];aiPrompt='';aiQueued=null;aiAfterDraw=null;aiFailure='';aiClarifications=0;imageMode=false;imagePlan=null;backgroundState=null;imageAllowance=null;stopCamera();clearScan();cancelVoice();photoEpoch++;feedbackEpoch++;$('.feedback')?.remove();closeDialog();story=freshStory();screen='welcome';introStep=0;demo=false;character='';photoSource=null;photoMask=null;pending='';revisionKey='';reviewPending=false;events=[];bookPage=0;drawCount=0;render();if(showSetup)setTimeout(showInitialAiSetup,0);}
 function header(){$('#modeButton').textContent=aiMode?'Question AI: On':'Question AI: Off';$('#modeButton').setAttribute('aria-pressed',String(aiMode));$('#modeButton').disabled=!!busy||listening;const imageButton=$('#imageModeButton');if(imageButton){imageButton.textContent=imageMode?'Image AI: On':'Image AI: Off';imageButton.setAttribute('aria-pressed',String(imageMode));imageButton.disabled=!!busy||listening;}const active=['conversation','world-ready','review','ready','book'].includes(screen);$('#phaseIndicator').innerHTML=active?`<${story.worldDone?'span':'strong'}>Build the world</${story.worldDone?'span':'strong'}><${story.worldDone?'strong':'span'}>Make the story</${story.worldDone?'strong':'span'}>`:'';$('#pauseButton').hidden=!['conversation','world-ready','review'].includes(screen);}
 function render(){header();$('#toast').classList.remove('visible');main.innerHTML='';
  const renders={welcome:renderWelcome,intro:renderIntro,capture:renderCapture,'photo-busy':renderPhotoBusy,confirm:renderConfirm,draw:renderDrawing,name:renderName,conversation:renderConversation,'world-ready':renderWorldReady,review:renderReview,ready:renderReady,book:renderBook,paused:renderPause};
@@ -253,6 +269,7 @@ document.addEventListener('click',async e=>{
  case 'close':closeDialog();if(screen==='capture')openLiveCamera();break;
  case 'end-pair':if(pair){await pair.end();location.href='/';}break;
  case 'reset':reset();break;
+ case 'start-over':reset(true);break;
  case 'ai-setup':setupAi();break;
  case 'paired-ai-setup':await setupPairedAi();break;
  case 'image-plan':await showImagePlan();break;
@@ -323,6 +340,7 @@ if(pair){
  adultReady=true;allowTyping=true;
  pair.setSnapshotSource(pairSnapshot);
  pair.onConnectionLost=()=>{if(listening||busy){cancelVoice();render();}};
+ if(!saved||saved.screen==='welcome')setTimeout(showInitialAiSetup,0);
 }
 window.addEventListener('pagehide',()=>{stopCamera();cancelVoice();pair?.close();});
 render();
