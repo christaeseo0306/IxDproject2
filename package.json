@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "start": "node server/paired-local.mjs",
+    "start:paired-ai": "node server/paired-local.mjs",
     "start:ai": "node --env-file=.env.local server/local.mjs",
     "start:solo": "python3 -m http.server 4174 --directory dist",
     "build:paired": "node scripts/build-paired.mjs",

@@ -1,0 +1,5 @@
+.tv-generated-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.tv-character-wrap{position:relative;z-index:1}
+.prompt-preview{max-height:40vh;overflow:auto;white-space:pre-wrap;background:#f3f3f3;border-radius:12px;padding:14px;font-size:12px;line-height:1.45}
+.paired-controller .topbar nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:800px){.paired-controller .topbar{height:auto;min-height:66px}.paired-controller .topbar nav .mode-switch{font-size:12px;padding:8px 10px}}

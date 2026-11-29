@@ -4,7 +4,7 @@ import {AiError,MODEL,MAX_OUTPUT,RESERVATION_USD,FACT_KEYS} from './story-ai.mjs
 export const QUESTION_MODEL=MODEL;
 export const QUESTION_RESERVATION_USD=RESERVATION_USD;
 export const QUESTION_MAX_BYTES=24000;
-export const QUESTION_MODELS={'gpt-6-luna':{label:'Economy',reservationUsd:.01,inputPerMillion:.1,outputPerMillion:.5},[MODEL]:{label:'Compare quality',reservationUsd:RESERVATION_USD,inputPerMillion:2,outputPerMillion:10}};
+export const QUESTION_MODELS={'gpt-6-luna':{label:'Economy',reservationUsd:.01,inputPerMillion:.05,outputPerMillion:.25},[MODEL]:{label:'Compare quality',reservationUsd:RESERVATION_USD,inputPerMillion:2,outputPerMillion:10}};
 const ACTIONS=['ask','draw-ready','world-ready','clarify','review','boundary','adult-help','break'];
 const EVENTS=['answer','unsure','skip','continue','finish'];
 const blankFacts=()=>Object.fromEntries(FACT_KEYS.map(k=>[k,'']));

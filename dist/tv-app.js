@@ -12,7 +12,8 @@ function scene(s,forced){
  const n=forced??stage(s),f=s.story?.facts||{};
  if(s.demo&&n>0){const key={1:'19:1943',2:'19:2052',3:'19:2528',4:'19:2592'}[n];return `<div class="tv-scene sketch-scene"><div class="figma-scene-holder"><div class="figma-viewport"><div class="figma-rotated">${SCENES[key].map(l=>`<div class="figma-layer" style="left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px"><div style="inset:${l.inset}"><img src="sketch-assets/${l.file}" alt=""></div></div>`).join('')}</div></div></div><span class="tv-sample">Sample scene</span></div>`;}
  const fly=n===3&&/\b(fly|flies|flying|flew)\b/i.test([f.action,f.detail].join(' '));
- return `<div class="tv-scene ${n>0?'has-world':''}">${n>0&&f.place?`<p class="tv-place">${esc(f.place)}</p>`:''}<div class="tv-character-wrap ${fly?'tv-flying':n===4?'tv-celebrate':''}">${character(s)}</div>${n>1&&f.problem&&n<4?`<p class="tv-story-caption">${esc(n===3?f.detail||f.action:f.problem)}</p>`:''}</div>`;
+ const generated=s.background?.status==='ready'&&s.background.assetId?`<img class="tv-generated-background" src="/api/images/assets/${encodeURIComponent(s.background.assetId)}" alt="">`:'';
+ return `<div class="tv-scene ${n>0?'has-world':''}">${generated}${n>0&&f.place?`<p class="tv-place">${esc(f.place)}</p>`:''}<div class="tv-character-wrap ${fly?'tv-flying':n===4?'tv-celebrate':''}">${character(s)}</div>${n>1&&f.problem&&n<4?`<p class="tv-story-caption">${esc(n===3?f.detail||f.action:f.problem)}</p>`:''}</div>`;
 }
 function fit(){document.querySelectorAll('.figma-viewport').forEach(v=>{const b=v.parentElement.getBoundingClientRect();v.style.transform=`scale(${Math.min(b.width/1194,b.height/578)})`;});}
 window.addEventListener('resize',fit);

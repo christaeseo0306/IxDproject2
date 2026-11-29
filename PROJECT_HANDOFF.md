@@ -114,7 +114,7 @@ Do not mechanically ask “why” after every answer. Keep the tone conversation
 - Ask one question at a time.
 - Keep spoken and on-screen question wording aligned.
 - Prefer a warm, respectful tone over baby talk or exaggerated evaluative praise.
-- The character question should focus on personality, rather than a vague “Tell me about your character.” The simpler version used in role-play is **“How does your character usually act?”**
+- The current opening question is **“What’s [name] like?”**, or **“What’s your character like?”** when no name is available. If the child is unsure, the neutral rephrase remains **“How does your character usually act?”**
 - “Usually” may itself need clarification; test actual comprehension rather than assuming a short sentence is automatically easy.
 
 ### Handle uncertainty and stopping
@@ -202,7 +202,7 @@ The owner pretended to be the child. These are design examples, not recorded chi
 
 | Turn | AI question | Owner's role-play answer |
 | --- | --- | --- |
-| 1 | How does your character usually act? | He's playful, kind, and has super power! |
+| 1 | What’s your character like? | He's playful, kind, and has super power! |
 | 2 | What can he do with it? | he saves people in danger like fire |
 | 3 | Where does his story happen? | in a small village in forest! |
 | 4 | What happens there one day? | someone's cooking an fire was on |
@@ -319,10 +319,10 @@ The macOS launcher can also be opened from Finder. This repository does not star
   "adultRoleplay": true,
   "event": "answer",
   "history": [
-    {"role": "assistant", "content": "How does your character usually act?"},
+    {"role": "assistant", "content": "What’s your character like?"},
     {"role": "user", "content": "He is playful and has a superpower."}
   ],
-  "currentQuestion": "How does your character usually act?",
+  "currentQuestion": "What’s your character like?",
   "phase": "world",
   "questionCount": 1,
   "retried": false

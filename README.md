@@ -35,8 +35,9 @@ The default server binds to this computer only. Two local tabs are a useful rehe
 | TV acknowledgment, movement and story pages | Implemented; sample walkthrough reached its ending and five-page preview |
 | Refresh/reconnection | Confirmed story restored; unsent voice answers and unfinished drawing strokes are not restored after refresh |
 | Hosted paired backend | Published privately; physical cross-device validation remains pending |
-| Contextual AI questioning | Existing local adult-test implementation retained; successful live generation remains unverified |
-| AI-generated backgrounds | Not connected; sample scenes are bundled Figma artwork, clearly labeled |
+| Contextual AI questioning | Local paired prototype has a real Question AI On/Off switch; Off uses prepared questions, On uses the existing adult-test API allowance |
+| AI-generated backgrounds | Local pipeline and separate Image AI On/Off switch implemented; generation stays locked until a separate image-call allowance is approved |
+| Adult API usage dashboard | Local `/usage` page groups estimated question and image costs by New York date and session; no story content or media is stored |
 | Paid AI voice | Not connected; TV uses browser speech synthesis |
 | Real iPad / HDMI / microphone performance | Requires testing on the physical devices |
 
@@ -89,7 +90,7 @@ npm test
 npm run build:paired
 ```
 
-The 58 offline checks cover story flow, input routing, mocked AI contracts, budget enforcement and paired sessions. The same pairing scenarios run against memory storage and the D1 SQL adapter using local SQLite. They test permissions, reconnection, stale writes, media validation, expiry and deletion. They make no paid model requests.
+The offline checks cover story flow, input routing, mocked AI and image contracts, budget enforcement and paired sessions. The same pairing scenarios run against memory storage and the D1 SQL adapter using local SQLite. They test permissions, reconnection, stale writes, media validation, expiry and deletion. They make no paid model requests.
 
 `build:paired` prepares ignored `dist/client/`, `dist/server/` and `dist/.openai/` outputs. The Worker handles session endpoints and serves the existing assets. `.openai/hosting.json` preserves the Site identity and declares the `DB` binding; `drizzle/` contains the bounded session schema migration. The built target still needs a real hosted deployment check.
 
@@ -107,6 +108,16 @@ The 58 offline checks cover story flow, input routing, mocked AI contracts, budg
 | `dist/vendor/`, `dist/models/`, `dist/speech-models/` | Bundled local cutout and transcription assets |
 
 For the separate text-only conversation test, see [QUESTION_LAB.md](QUESTION_LAB.md). The agreed behavior is collected in [CONVERSATION_PRINCIPLES.md](CONVERSATION_PRINCIPLES.md).
+
+The approved Soft Pastel Storyworld references and prompt package are stored under [image-system](image-system/). See [IMAGE_GENERATION_INTEGRATION.md](IMAGE_GENERATION_INTEGRATION.md) for the reviewed API capabilities, architecture and safeguards. The local server can now assemble a free preview request and, only when started with an independently approved image-call file, make a manual image request. No image was generated while implementing this connection.
+
+## Actual API switches (local prototype)
+
+The iPad header has two independent controls. **Question AI: Off** uses the prepared question flow and makes no question-model request; **Question AI: On** starts an adult role-play API session and derives each next question from confirmed answers. **Image AI: Off** makes no image request; **Image AI: On** is available only when the server has a separate image-call allowance, and an adult must still select **Generate background now**. Turning either switch off does not erase confirmed story facts.
+
+Start the paired prototype normally with `npm start` for both APIs to remain unavailable. To expose the already approved contextual-question test, start it with `npm run start:paired-ai -- --key-file /absolute/path/to/the/original/.env.local --budget-file /absolute/path/to/the/existing/text-budget.json`. Image generation additionally requires `--image-budget-file /absolute/path/to/a/separately-approved/image-budget.json`; do not add that option until the image test allowance has been decided. API keys remain on the local server and are never sent to the iPad or TV browser.
+
+Open `http://127.0.0.1:4173/usage` while the local paired server is running to review daily totals, recent calls and a downloadable CSV. Usage records stay in the ignored local runtime directory and are not committed to GitHub. The page reports estimates from API response usage and standard rates checked on November 29, 2026; OpenAI Platform billing remains the final invoice. The hosted prototype currently shows the dashboard layout but does not enable live API tracking because its API secret and allowances remain local.
 
 Four design principles: child-friendly language; an obvious next action; big, expressive feedback on the TV; consistent, forgiving controls on the iPad. See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for project context and [PAIRED_TEST_GUIDE.md](PAIRED_TEST_GUIDE.md) for the walkthrough.
 

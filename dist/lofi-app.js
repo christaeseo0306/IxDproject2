@@ -1,4 +1,4 @@
-import {aiStatus,requestAiTurn} from './ai-client.js';
+import {aiStatus,requestAiTurn,contextualStatus,startContextualSession,requestContextualTurn,endContextualSession,imageStatus,previewImagePlan,generateImageBackground} from './ai-client.js';
 import {screenInput} from './engine.js';
 import {segmentObject,composite,trimmed,releaseSegmenter} from './cutout.js';
 import {warmupVoice,transcribeAudio,VoiceRecorder} from './voice.js';
@@ -15,11 +15,30 @@ const sprite=(type='character')=>`<span class="sketch-sprite sprite-${type}" ari
 let story=freshStory(),screen='welcome',introStep=0,demo=false,allowTyping=false,adultReady=false;
 let animateScene=false;
 let aiMode=false,aiPrompt='',aiTranscript=[],aiQueued=null,aiAfterDraw=null,aiRetried=false,aiFailure='',aiEpoch=0,aiAbort=null,aiAdultConfirmed=false;
+let questionToken='',usageSessionId=crypto.randomUUID(),aiModel='gpt-6-luna',aiClarifications=0,aiAllowance=null;
+let imageMode=false,imagePlan=null,backgroundState=null,imageAllowance=null;
 function currentPrompt(){return aiPrompt||question(story);}
+async function setupPairedAi(){
+ if(!pair||busy||listening)return;
+ const status=await contextualStatus();
+ if(!status.available){dialog(`<h2>Question AI is not connected.</h2><p>${esc(status.reason||'Start the paired server with the existing approved key and text-question allowance.')}</p><p>The prepared-question mode still works without API calls.</p>`);return;}
+ dialog(`<h2>Turn on contextual questions?</h2><p>After each confirmed answer, the OpenAI API will generate the next connected question. Only fictional confirmed text is sent; the photo, drawing, and recording stay on the iPad.</p><label class="field">Test model<select id="pairedAiModel"><option value="gpt-6-luna">Economy · GPT-6 Luna</option><option value="gpt-6.2-sol">Compare quality · GPT-6.2 Sol</option></select></label><label class="check-label"><input type="checkbox" id="pairedAiCheck">I am an adult using fictional answers and understand that confirmed answers use the existing paid test allowance.</label><p></p><button class="primary" id="pairedAiStart" disabled>Turn Question AI on</button>`);
+ $('#pairedAiCheck').onchange=e=>$('#pairedAiStart').disabled=!e.target.checked||status.remainingCalls<1;
+ $('#pairedAiStart').onclick=async()=>{
+  const button=$('#pairedAiStart');button.disabled=true;button.textContent='Connecting…';
+  try{
+   aiModel=$('#pairedAiModel').value;
+   const data=await startContextualSession({adultRoleplay:true,allowPaid:true});
+   questionToken=data.token;usageSessionId=data.usageSessionId||usageSessionId;aiAllowance=data;aiMode=true;aiAdultConfirmed=true;aiFailure='';aiQueued=null;aiRetried=false;aiClarifications=0;
+   aiTranscript=story.history.flatMap(t=>[{role:'assistant',content:t.question},{role:'user',content:t.answer}]);
+   aiPrompt=currentPrompt();adultReady=true;log('question-ai-on');closeDialog();render();
+  }catch(error){button.disabled=false;button.textContent='Turn Question AI on';toast(error.message);}
+ };
+}
 async function toggleAi(){
- if(pair){dialog('<h2>Prepared-question test</h2><p>The paired TV and iPad prototype makes no paid AI calls.</p>');return;}
  if(busy||listening)return;
- if(aiMode){cancelVoice();aiMode=false;aiFailure='';aiQueued=null;if(screen==='world-ready')aiPrompt='';log('ai-off');render();return;}
+ if(aiMode){cancelVoice();if(questionToken)endContextualSession(questionToken);questionToken='';aiMode=false;aiPrompt='';aiFailure='';aiQueued=null;aiClarifications=0;log('question-ai-off');render();return;}
+ if(pair){await setupPairedAi();return;}
  const status=await aiStatus();
  if(!status.available){dialog('<h2>AI server is not connected here yet.</h2><p>AI: Off keeps the sketch walkthrough available. The live conversation test currently runs in <a href="http://127.0.0.1:4173/">the local AI preview</a> on this computer.</p>');return;}
  const enable=()=>{cancelVoice();aiMode=true;demo=false;aiRetried=false;aiFailure='';aiTranscript=story.history.flatMap(t=>[{role:'assistant',content:t.question},{role:'user',content:t.answer}]);if(screen==='conversation')aiPrompt=aiPrompt||question(story);adultReady=true;log('ai-on');closeDialog();render();};
@@ -27,6 +46,14 @@ async function toggleAi(){
  dialog(`<h2>Turn on connected AI questions?</h2><p>This test sends confirmed story text to OpenAI. Photos and recordings stay on this device. Up to ${status.remainingCalls} calls remain in the $1 total allowance.</p><label class="check-label"><input type="checkbox" id="toggleAiCheck">I am an adult using fictional story answers.</label><p></p><button class="primary" id="confirmAiToggle" disabled>Turn AI on</button>`);
  $('#toggleAiCheck').onchange=e=>$('#confirmAiToggle').disabled=!e.target.checked||status.remainingCalls<1;
  $('#confirmAiToggle').onclick=()=>{aiAdultConfirmed=true;enable();};
+}
+async function toggleImage(){
+ if(imageMode){imageMode=false;imagePlan=null;log('image-ai-off');render();return;}
+ const status=await imageStatus();
+ if(!status.generationEnabled){dialog(`<h2>Image AI is off.</h2><p>${esc(status.reason||'Paid image generation is not enabled.')}</p><p>You can preview the exact prompt and references without making an image request under For grown-ups.</p>`);return;}
+ dialog('<h2>Turn on generated backgrounds?</h2><p>Confirmed story facts will be sent to the image API. The child’s character remains a separate layer.</p><label class="check-label"><input type="checkbox" id="imageAiCheck">I am an adult and approve image API use for this test.</label><p></p><button class="primary" id="imageAiStart" disabled>Turn Image AI on</button>');
+ $('#imageAiCheck').onchange=e=>$('#imageAiStart').disabled=!e.target.checked;
+ $('#imageAiStart').onclick=()=>{imageMode=true;imageAllowance=status;log('image-ai-on');closeDialog();render();};
 }
 async function setupAi(){
  if(pair){dialog('<h2>Prepared-question test</h2><p>Connected AI questions remain in the original single-screen adult preview. This two-screen test makes no paid AI calls.</p>');return;}
@@ -41,11 +68,24 @@ async function aiFollow(text,event){
  const history=[...aiTranscript,{role:'assistant',content:currentPrompt()},...(event==='answer'?[{role:'user',content:text}]:[])];
  busy='Thinking about your story…';render();
  try{
-  const result=await requestAiTurn({adultRoleplay:true,history,event,currentQuestion:currentPrompt(),phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried},aiAbort.signal);
+  let result;
+  if(pair){
+   if(!questionToken)throw new Error('Turn Question AI on again from the grown-up controls.');
+   const data=await requestContextualTurn(questionToken,{requestId:crypto.randomUUID(),adultRoleplay:true,history,event,currentQuestion:currentPrompt(),currentFocus:story.key,characterName:story.name,phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried,clarificationCount:aiClarifications,facts:story.facts,model:aiModel},aiAbort.signal);
+   result=data.turn;aiAllowance=data.allowance||aiAllowance;
+  }else result=await requestAiTurn({adultRoleplay:true,history,event,currentQuestion:currentPrompt(),phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried},aiAbort.signal);
   if(epoch!==aiEpoch||screen!=='conversation')return;
   busy='';pending='';
   if(['boundary','adult-help','break'].includes(result.action)){boundary(result.action==='boundary'?'boundary':result.action);return;}
-  aiTranscript=history;if(event==='answer'){story.history.push({key:story.key,question:currentPrompt(),answer:text});log('ai-answer-confirmed');}
+  aiTranscript=history;
+  if(result.action==='clarify'){
+   if(result.reply)aiTranscript.push({role:'assistant',content:result.reply});
+   aiClarifications++;await feedback(result.reply||'Let’s keep the same story question.',null,true);
+   if(epoch!==aiEpoch)return;
+   screen='conversation';render();speakCurrent();return;
+  }
+  aiClarifications=0;
+  if(event==='answer'){story.history.push({key:story.key,question:currentPrompt(),answer:text});log('ai-answer-confirmed');}
   const oldFacts=story.facts;story.facts={...oldFacts,...Object.fromEntries(Object.entries(result.facts).filter(([,value])=>value.trim()))};
   if(story.facts.ending)story.complete=true;
   await feedback(result.acknowledgment||'I heard you.',event==='answer'?text:null,true);
@@ -72,10 +112,11 @@ function dialog(html){$('#modalContent').innerHTML=html;if(!modal.open)modal.sho
 $('#closeModal').onclick=closeDialog;
 $('#guideButton').onclick=guide;
 $('#modeButton').onclick=toggleAi;
+if($('#imageModeButton'))$('#imageModeButton').onclick=toggleImage;
 $('#pauseButton').onclick=()=>pause();
 $('#homeButton').onclick=()=>{if(screen==='welcome')return;dialog('<h2>Start again?</h2><p>The current photo and story will be cleared from this page.</p><div class="button-row"><button class="primary" data-action="reset">Start again</button><button class="secondary" data-action="close">Keep my story</button></div>');};
-function reset(){aiEpoch++;aiAbort?.abort();aiMode=false;aiTranscript=[];aiPrompt='';aiQueued=null;aiAfterDraw=null;aiFailure='';stopCamera();cancelVoice();photoEpoch++;feedbackEpoch++;$('.feedback')?.remove();closeDialog();story=freshStory();screen='welcome';introStep=0;demo=false;character='';photoSource=null;photoMask=null;pending='';revisionKey='';reviewPending=false;events=[];bookPage=0;drawCount=0;render();}
-function header(){$('#modeButton').textContent=aiMode?'AI: On':'AI: Off';$('#modeButton').setAttribute('aria-pressed',String(aiMode));$('#modeButton').disabled=!!busy||listening;const active=['conversation','world-ready','review','ready','book'].includes(screen);$('#phaseIndicator').innerHTML=active?`<${story.worldDone?'span':'strong'}>Build the world</${story.worldDone?'span':'strong'}><${story.worldDone?'strong':'span'}>Make the story</${story.worldDone?'strong':'span'}>`:'';$('#pauseButton').hidden=!['conversation','world-ready','review'].includes(screen);}
+function reset(){aiEpoch++;aiAbort?.abort();if(questionToken)endContextualSession(questionToken);questionToken='';usageSessionId=crypto.randomUUID();aiMode=false;aiTranscript=[];aiPrompt='';aiQueued=null;aiAfterDraw=null;aiFailure='';aiClarifications=0;imageMode=false;imagePlan=null;backgroundState=null;imageAllowance=null;stopCamera();cancelVoice();photoEpoch++;feedbackEpoch++;$('.feedback')?.remove();closeDialog();story=freshStory();screen='welcome';introStep=0;demo=false;character='';photoSource=null;photoMask=null;pending='';revisionKey='';reviewPending=false;events=[];bookPage=0;drawCount=0;render();}
+function header(){$('#modeButton').textContent=aiMode?'Question AI: On':'Question AI: Off';$('#modeButton').setAttribute('aria-pressed',String(aiMode));$('#modeButton').disabled=!!busy||listening;const imageButton=$('#imageModeButton');if(imageButton){imageButton.textContent=imageMode?'Image AI: On':'Image AI: Off';imageButton.setAttribute('aria-pressed',String(imageMode));imageButton.disabled=!!busy||listening;}const active=['conversation','world-ready','review','ready','book'].includes(screen);$('#phaseIndicator').innerHTML=active?`<${story.worldDone?'span':'strong'}>Build the world</${story.worldDone?'span':'strong'}><${story.worldDone?'strong':'span'}>Make the story</${story.worldDone?'strong':'span'}>`:'';$('#pauseButton').hidden=!['conversation','world-ready','review'].includes(screen);}
 function render(){header();$('#toast').classList.remove('visible');main.innerHTML='';
  const renders={welcome:renderWelcome,intro:renderIntro,capture:renderCapture,'photo-busy':renderPhotoBusy,confirm:renderConfirm,draw:renderDrawing,name:renderName,conversation:renderConversation,'world-ready':renderWorldReady,review:renderReview,ready:renderReady,book:renderBook,paused:renderPause};
  (renders[screen]||renderWelcome)();requestAnimationFrame(fitScenes);window.scrollTo({top:0,behavior:'instant'});pair?.sync();
@@ -175,6 +216,26 @@ function changePart(){const keys=ORDER.filter(k=>story.facts[k]);dialog(`<h2>${p
 function guide(){if(pair){pairedGuide();return;}cancelVoice();stopCamera();dialog(`<h2>For grown-ups</h2><div class="guide-card"><h3>Live AI conversation — adult test</h3><p>Try connected questions with fictional answers. Only confirmed text goes to OpenAI. Photos, drawings, and recordings stay on this device. The local AI preview has a persistent $1 total test limit.</p><p></p><button class="secondary small" data-action="ai-setup">Start AI test</button><p class="inline-status">Hosted setup is pending; use the local AI preview for this test.</p></div><div class="guide-card"><h3>Before handing over the iPad</h3><p>Stay nearby. Camera cutouts and English speech recognition run on this device. Voice recognition may take a moment on iPad. Prepare it once before testing.</p><p></p><button class="secondary small" data-action="prepare">${voiceReady?'Listening is ready':'Prepare listening'}</button><p id="prepareStatus" class="speech-status" role="status"></p></div><label class="check-label"><input type="checkbox" id="typingToggle" ${allowTyping?'checked':''}>Show “Type instead” as a fallback</label><p></p><div class="guide-card"><h3>Try the Figma sketch</h3><p>Starts a separate sample session using the sketch object, the answers from our role-play, and your illustrated scenes. New child stories show their own photo and words; no AI images are generated.</p><p></p><button class="secondary small" data-action="demo">Start sketch demo</button></div><div class="guide-card"><h3>Test controls</h3><p>The child supplies every story idea. Up to eight story questions, including one rephrase per question. Unsure twice means skip. Mild fantasy conflict is allowed. Word screening is only an aid; pause for real distress.</p><p></p><button class="secondary small" data-action="facilitate">Enter the child’s words</button><button class="quiet small" data-action="finish-now">Finish for now</button></div><label class="field">Private test notes<textarea id="testNotes" maxlength="3000">${esc(notes)}</textarea></label><p></p><button class="secondary small" data-action="download-notes">Download notes</button><p class="guide-detail">A refresh clears the current photo, voice, and story. Regular sketch sessions stay local. In adult AI-test mode, confirmed conversation text is sent to OpenAI to generate each next question. It is not saved by this app. AI images are not generated.</p>`);
  $('#typingToggle').onchange=e=>{allowTyping=e.target.checked;if(screen==='conversation')render();};$('#testNotes').oninput=e=>notes=e.target.value;
 }
+async function showImagePlan(){
+ if(!story.facts.place){toast('Confirm the story setting before previewing a background request.');return;}
+ try{
+  const data=await previewImagePlan({adultRoleplay:true,facts:story.facts,cameraMode:'auto',trigger:story.facts.ending?'ending':story.facts.problem?'major-event':'setting-confirmed'});
+  imagePlan=data.plan;log('image-plan-preview');
+  const p=imagePlan;
+  dialog(`<h2>Background request preview</h2><p><strong>No image API call was made.</strong></p><div class="guide-card"><p><strong>Style</strong><br>${esc(p.version)}</p><p><strong>Camera</strong><br>${esc(p.scene.composition.camera_mode)}</p><p><strong>References</strong><br>${p.references.map(r=>esc(r.id+' · '+r.role)).join('<br>')}</p><p><strong>Confirmed location</strong><br>${esc(p.scene.confirmed_story.location)}</p><p><strong>Confirmed visible events</strong><br>${esc(p.scene.confirmed_story.confirmed_events.join(' · ')||'None yet')}</p></div><details><summary>Exact assembled prompt</summary><pre class="prompt-preview">${esc(p.prompt)}</pre></details><p></p><button class="secondary" data-action="close">Done</button>`);
+ }catch(error){toast(error.message);}
+}
+async function generateCurrentBackground(){
+ if(!imageMode){toast('Turn Image AI on first.');return;}
+ if(!story.facts.place){toast('Confirm the story setting first.');return;}
+ closeDialog();busy='Painting your story background…';render();
+ try{
+  const data=await generateImageBackground({requestId:crypto.randomUUID(),usageSessionId,adultRoleplay:true,allowPaid:true,facts:story.facts,cameraMode:'auto',trigger:story.facts.ending?'ending':story.facts.problem?'major-event':'setting-confirmed'});
+  backgroundState={sceneId:data.sceneId,assetId:data.assetId,revision:(backgroundState?.revision||0)+1,status:'ready',cameraMode:data.cameraMode};
+  imageAllowance=data.allowance||imageAllowance;log('image-generated');toast('The new background is ready on the TV.');
+ }catch(error){log('image-failed');toast(error.message);}
+ finally{busy='';render();}
+}
 async function prepare(){const el=$('#prepareStatus');if(el)el.textContent='Getting listening ready on this device…';try{await warmupVoice();voiceReady=true;if($('#prepareStatus'))$('#prepareStatus').textContent='Ready. Try a short answer before handing over the iPad.';}catch{if($('#prepareStatus'))$('#prepareStatus').textContent='Listening could not start here. Enable the typing fallback or enter the child’s words.';}}
 function downloadFile(content,name,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
 function downloadStory(){downloadFile(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Story</title><style>body{font:22px/1.5 Arial;max-width:800px;margin:40px auto;padding:24px}img{max-width:300px;max-height:300px}section{border-top:1px solid #ddd;padding:20px 0}p{white-space:pre-wrap}</style><h1>${esc(story.name?story.name+'’s':'My')} Story</h1><img src="${character}" alt="My character">${storyPages(story).map(p=>`<section><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p></section>`).join('')}${story.facts.addition?`<section><h2>One more thing</h2><p>${esc(story.facts.addition)}</p></section>`:''}</html>`,'my-story.html','text/html');}
@@ -187,6 +248,9 @@ document.addEventListener('click',async e=>{
  case 'end-pair':if(pair){await pair.end();location.href='/';}break;
  case 'reset':reset();break;
  case 'ai-setup':setupAi();break;
+ case 'paired-ai-setup':await setupPairedAi();break;
+ case 'image-plan':await showImagePlan();break;
+ case 'image-generate':await generateCurrentBackground();break;
  case 'ai-retry':if(pending)aiFollow(pending,'answer');else aiFollow('','unsure');break;
  case 'begin':begin();break;
  case 'intro-next':if(introStep===0){introStep=1;render();speak('Take a photo of a toy or an object.');}else{screen='capture';render();}break;
@@ -234,7 +298,7 @@ document.addEventListener('click',async e=>{
 });
 function pairedGuide(){
  cancelVoice();stopCamera();
- dialog(`<h2>For grown-ups</h2><p class="pair-help">TV code: <strong>${pair.code}</strong>. The TV asks and speaks. The iPad captures every action. Keep the laptop’s TV view open and enable its sound before starting.</p><p class="pair-help">This version uses prepared questions, browser voice, and sample scenes. It makes no paid AI calls. The cutout and confirmed words are shared with the paired TV through a temporary session; original photos and recordings stay on this iPad. End the session to delete it, or it expires after one hour.</p><button class="secondary" data-action="prepare">Prepare listening</button><p id="prepareStatus" role="status"></p><label class="check-label"><input type="checkbox" id="typingToggle" ${allowTyping?'checked':''}>Show “Type instead”</label><p></p><button class="secondary" data-action="demo">Start sketch demo with sample answers</button><p>Uses the fictional forest-village story and sketch object. Try the actual camera through the regular Start button.</p><button class="quiet" data-action="finish-now">Finish for now</button><p></p><button class="secondary" data-action="end-pair">End session and delete shared story</button>`);
+ dialog(`<h2>For grown-ups</h2><p class="pair-help">TV code: <strong>${pair.code}</strong>. The TV asks and speaks. The iPad captures every action. Keep the laptop’s TV view open and enable its sound before starting.</p><div class="guide-card"><h3>Question API · ${aiMode?'On':'Off'}</h3><p>${aiMode?'Confirmed fictional answers use the existing OpenAI text-test allowance.':'Off uses the prepared question flow and makes no question API calls.'}</p><button class="secondary" data-action="paired-ai-setup" ${aiMode?'disabled':''}>Turn Question AI on</button><p class="inline-status">${aiAllowance&&Number.isFinite(aiAllowance.reservedUsd)?'App allowance left: $'+Math.max(0,1-aiAllowance.reservedUsd).toFixed(3):'Use the top switch to turn it off without clearing confirmed story facts.'}</p></div><div class="guide-card"><h3>Image API · ${imageMode?'On':'Off'}</h3><p>Preview the exact Soft Pastel Storyworld request for $0. Turning Image AI on requires the separately approved image-call file.</p><button class="secondary" data-action="image-plan" ${story.facts.place?'':'disabled'}>Preview background request</button> ${imageMode?`<button class="primary" data-action="image-generate" ${story.facts.place?'':'disabled'}>Generate background now</button>`:''}<p class="inline-status">${imageAllowance&&Number.isFinite(imageAllowance.remainingCalls)?imageAllowance.remainingCalls+' approved image call(s) left.':'No image calls are enabled in the current server.'}</p></div><button class="secondary" data-action="prepare">Prepare listening</button><p id="prepareStatus" role="status"></p><label class="check-label"><input type="checkbox" id="typingToggle" ${allowTyping?'checked':''}>Show “Type instead”</label><p></p><button class="secondary" data-action="demo">Start sketch demo with sample answers</button><p>Uses the fictional forest-village story and sketch object. Try the actual camera through the regular Start button.</p><button class="quiet" data-action="finish-now">Finish for now</button><p></p><p class="pair-help">The cutout and confirmed words are shared with the paired TV through a temporary session. Original photos and recordings stay on this iPad. End the session to delete it, or it expires after one hour.</p><button class="secondary" data-action="end-pair">End session and delete shared story</button>`);
  $('#typingToggle').onchange=e=>{allowTyping=e.target.checked;if(screen==='conversation')render();};
 }
 function pairSnapshot(){
@@ -243,7 +307,7 @@ function pairSnapshot(){
   imageFrom(source).then(img=>{if(character!==source)return;const c=document.createElement('canvas'),scale=Math.min(1,384/img.naturalWidth,384/img.naturalHeight);c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);pairImage=c.toDataURL('image/webp',.8);pair.sync();}).catch(()=>{});
  }
  if(!character){pairImage='';pairImageSource='';}
- return {screen,introStep,demo,character:pairImage,story:JSON.parse(JSON.stringify(story)),prompt:reviewPending?'Is there anything you’d like to change?':currentPrompt(),pending:pending?'Checking your words':'',listening,busy,feedback:pairFeedback,speech:pair.speech,bookPage,reviewPending,revisionKey,returnScreen};
+ return {screen,introStep,demo,character:pairImage,story:JSON.parse(JSON.stringify(story)),prompt:reviewPending?'Is there anything you’d like to change?':currentPrompt(),pending:pending?'Checking your words':'',listening,busy,feedback:pairFeedback,speech:pair.speech,bookPage,reviewPending,revisionKey,returnScreen,questionAi:aiMode,imageAi:imageMode,background:backgroundState||(imagePlan?{sceneId:imagePlan.scene.scene_id,assetId:'',revision:0,status:'planned',cameraMode:imagePlan.scene.composition.camera_mode}:null)};
 }
 if(pair){
  const saved=pair.initialState;

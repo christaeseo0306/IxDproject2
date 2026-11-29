@@ -1,0 +1,4 @@
+Append one scene and its camera preset to base-prompt.txt.
+WINTER / ground-view: Child confirmed snowy field. Continuous lavender-blue snow, cream highlights, gentle snowdrifts, sparse small stones and winter plants at edges. No footprints, inhabitants or events.
+JUNGLE / sky-view: Child confirmed tropical jungle. Luminous green grass, teal foliage, rounded leaves, small ferns, mossy stones, sparse coral flowers, powder-blue sky and cream clouds. No animals, temples, traps or treasure.
+FOREST VILLAGE / sky-view: Child confirmed small village in forest. Modest cream houses with muted terracotta roofs, simple windows, rounded tree canopies, ordinary path, open central sky. No inhabitants, fires, damage, mysterious signs or events.

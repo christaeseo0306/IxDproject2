@@ -8,6 +8,13 @@
 4. On the iPad view, enter the six-character TV code and complete the nearby-grown-up handoff. Each view shows its device role. The private hosted Site will retain its existing account access requirements.
 5. On the iPad, choose **For grown-ups → Prepare listening** before a voice test. This loads the local speech model without recording. Use **Type instead** if recognition is unavailable or inaccurate.
 
+## Choose the API condition
+
+- Keep **Question AI: Off** to test the no-cost prepared flow. Turn it on only for an adult fictional role-play after the local server confirms the existing text allowance.
+- Keep **Image AI: Off** to use the sketch backgrounds. Prompt preview is free. Turning it on requires a separately approved image-call allowance, and no image call occurs until the adult selects **Generate background now**.
+- Test one variable at a time: prepared questions + no generated image, contextual questions + no generated image, then (after approval) contextual questions + one generated background.
+- After API-enabled tests, open `/usage` on the same local server to review New York date totals or download the CSV. It stores operational usage only—not the child’s story words, photo, drawing or recording.
+
 ## Rehearse with the fictional sample
 
 On the iPad, choose **For grown-ups → Start sketch demo with sample answers**. Capture the sample object, confirm the cutout and give it a name. Answer the opening question (“What is [name] like?”), then draw on the character and select Finish. The iPad presents the working surface; the TV presents the corresponding instruction and character.
@@ -30,7 +37,7 @@ Keep the story and open its preview. Next/back controls remain on the iPad and t
 
 Can the participant look up for a question and down to act without losing their place? Do they know which screen is listening? Do the TV acknowledgments make the result of an iPad action clear? Does the two-stage transition make sense? Can they reach an ending in roughly five minutes without the adult taking over?
 
-The prototype currently tests screen coordination with prepared questions. It is not evidence that contextual AI questioning, generated art, real iPad recognition or child safety evaluation has been completed. No paid AI calls are enabled in this paired version.
+The prototype supports both prepared and contextual-question conditions through a visible switch. The generated-background pipeline is also switchable, but stays locked without a separate image-call allowance. These controls are not evidence that contextual quality, generated art, real iPad recognition or child safety evaluation has been completed.
 
 ## Next implementation order
 

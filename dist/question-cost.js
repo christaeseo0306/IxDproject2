@@ -1,6 +1,6 @@
-// Standard text prices checked against official model documentation, 2026-11-28.
+// Standard text prices checked against official model documentation, 2026-11-29.
 export const TEXT_PRICES={
- 'gpt-6-luna':{input:.1,cached:.01,output:.5},
+ 'gpt-6-luna':{input:.05,cached:.005,output:.25},
  'gpt-6.2-sol':{input:2,cached:.1,output:10},
 };
 export function estimateTextCost(usage,model){

@@ -14,6 +14,8 @@ export function cleanSnapshot(input) {
  for(const key of FACTS)if(typeof s.facts?.[key]==='string')facts[key]=cleanText(s.facts[key]);
  const character=cleanText(input.character,550000);
  if(character&&!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(character))throw new Error('The character must be a small image.');
+ const b=input.background||{},assetId=cleanText(b.assetId,80),sceneId=cleanText(b.sceneId,80);
+ if(assetId&&!/^[a-zA-Z0-9-]{8,80}$/.test(assetId))throw new Error('The background asset is invalid.');
  return {
   screen:input.screen,character,demo:input.demo===true,introStep:input.introStep===1?1:0,
   story:{name:cleanText(s.name,24),facts,key:FACTS.includes(s.key)?s.key:'character',count:Math.min(8,Math.max(0,Math.trunc(s.count)||0)),worldDone:s.worldDone===true,drawn:s.drawn===true,complete:s.complete===true,retries:Object.fromEntries(FACTS.filter(k=>s.retries?.[k]).map(k=>[k,true]))},
@@ -22,6 +24,8 @@ export function cleanSnapshot(input) {
   speech:{id:cleanText(input.speech?.id,80),text:cleanText(input.speech?.text)},
   bookPage:Math.max(0,Math.min(6,Math.trunc(input.bookPage)||0)),
   reviewPending:input.reviewPending===true,revisionKey:FACTS.includes(input.revisionKey)?input.revisionKey:'',returnScreen:SCREENS.has(input.returnScreen)?input.returnScreen:'conversation',
+  questionAi:input.questionAi===true,imageAi:input.imageAi===true,
+  background:sceneId?{sceneId,assetId,revision:Math.max(0,Math.trunc(b.revision)||0),status:['planned','generating','review','ready','failed'].includes(b.status)?b.status:'planned',cameraMode:['ground-view','sky-view'].includes(b.cameraMode)?b.cameraMode:'ground-view'}:null,
  };
 }
 async function readBody(request) {
