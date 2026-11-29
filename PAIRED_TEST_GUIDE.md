@@ -7,6 +7,7 @@
 3. On the TV view, select **Enable TV sound** once. For physical testing, connect the laptop to the TV with HDMI and verify that sound comes from the TV. Put its browser window on the TV and use full screen if desired.
 4. On the iPad view, enter the six-character TV code and complete the nearby-grown-up handoff. Each view shows its device role. The private hosted Site will retain its existing account access requirements.
 5. On the iPad, choose **For grown-ups → Prepare listening** before a voice test. This loads the local speech model without recording. Use **Type instead** if recognition is unavailable or inaccurate.
+6. In the character camera, move until several objects are visible and select **Find objects**. The frame pauses while the on-device cutout model proposes up to three outlined candidates. Tap one to open its background-removed preview; use **Try again** if the recommendation is unclear.
 
 ## Choose the API condition
 

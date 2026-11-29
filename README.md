@@ -30,6 +30,7 @@ The default server binds to this computer only. Two local tabs are a useful rehe
 | TV/iPad views and pairing code | Implemented; verified in two browser tabs |
 | Shared story, status and TV sound coordination | Implemented; no paid AI calls |
 | Camera, cutout, naming, personality question, then finger drawing on iPad | Included; reordered November 28 (draw now follows the personality question) |
+| Multi-object camera scan | On-device segmentation proposes up to three cutout candidates, outlines their silhouettes, recommends the clearest candidate and opens the cutout preview on tap; physical iPad performance still needs validation |
 | Conversation controller | Large microphone, local transcription, answer confirmation, replay, skip and typing fallback |
 | Two stages | Build the World includes the setting; Make the Story begins with the problem |
 | TV acknowledgment, movement and story pages | Implemented; sample walkthrough reached its ending and five-page preview |

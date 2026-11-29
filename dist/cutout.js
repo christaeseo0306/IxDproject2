@@ -37,6 +37,18 @@ export async function segmentObject(image, strokes) {
     return full;
   } finally { mask.close(); }
 }
+function maskInfo(mask){const {width,height}=mask,data=mask.getContext('2d').getImageData(0,0,width,height).data;let left=width,top=height,right=-1,bottom=-1,visible=0;for(let y=0;y<height;y+=2)for(let x=0;x<width;x+=2)if(data[(y*width+x)*4+3]>100){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);visible++;}if(right<0)return null;const area=Math.max(1,(right-left)*(bottom-top)),coverage=visible*4/(width*height),cx=(left+right)/(2*width),cy=(top+bottom)/(2*height),edge=left<width*.025||top<height*.025||right>width*.975||bottom>height*.975;return {left,top,right,bottom,width:right-left,height:bottom-top,coverage,cx,cy,edge,area};}
+function overlap(a,b){const left=Math.max(a.left,b.left),top=Math.max(a.top,b.top),right=Math.min(a.right,b.right),bottom=Math.min(a.bottom,b.bottom),intersection=Math.max(0,right-left)*Math.max(0,bottom-top);return intersection/Math.max(1,Math.min(a.area,b.area));}
+export async function findObjectCandidates(image,{limit=3}={}){
+ const points=[[.5,.5],[.28,.52],[.72,.52],[.5,.28],[.5,.74],[.18,.35],[.82,.35]],found=[];
+ for(const [x,y] of points){
+  const mask=await segmentObject(image,[{brushMode:1,point:[{x,y}],isCompleted:true}]),bounds=maskInfo(mask);
+  if(!bounds||bounds.coverage<.015||bounds.coverage>.72||found.some(item=>overlap(item.bounds,bounds)>.58))continue;
+  const centerDistance=Math.hypot(bounds.cx-.5,bounds.cy-.5),sizeFit=1-Math.min(1,Math.abs(bounds.coverage-.2)/.35),score=sizeFit*.55+(1-Math.min(1,centerDistance/.7))*.3+(bounds.edge?0:.15);
+  found.push({mask,bounds,point:{x,y},score});
+ }
+ return found.sort((a,b)=>b.score-a.score).slice(0,limit);
+}
 export function composite(source, mask) {
   const out = document.createElement('canvas'); out.width = source.width; out.height = source.height;
   const ctx = out.getContext('2d'); ctx.drawImage(source, 0, 0);
