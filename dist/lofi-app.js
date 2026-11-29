@@ -100,7 +100,7 @@ async function aiFollow(text,event){
   }
   aiClarifications=0;
   if(event==='answer'){story.history.push({key:story.key,question:currentPrompt(),answer:text});log('ai-answer-confirmed');}
-  const oldFacts=story.facts;story.facts={...oldFacts,...Object.fromEntries(Object.entries(result.facts).filter(([,value])=>value.trim()))};
+  const oldFacts=story.facts,oldPlace=oldFacts.place;story.facts={...oldFacts,...Object.fromEntries(Object.entries(result.facts).filter(([,value])=>value.trim()))};
   if(story.facts.ending)story.complete=true;
   await feedback(result.acknowledgment||'I heard you.',event==='answer'?text:null,true);
   if(epoch!==aiEpoch)return;
@@ -108,7 +108,7 @@ async function aiFollow(text,event){
    else if(!story.drawn&&story.key==='character'&&result.focus!=='character'){aiAfterDraw=result;toDraw();return;}
   else if(!story.worldDone&&(result.action==='world-ready'||result.phase==='story')){aiQueued=result;screen='world-ready';aiRetried=false;}
   else{aiPrompt=result.question;story.key=result.focus;story.count++;aiRetried=event==='unsure'&&!aiRetried;screen='conversation';}
-  animateScene=true;render();if(screen==='conversation')speakCurrent();
+  animateScene=true;render();maybeGenerateSettingBackground(oldPlace);if(screen==='conversation')speakCurrent();
  }catch(error){if(epoch!==aiEpoch)return;busy='';aiFailure=error.message||'The AI could not respond. Your answer is still here.';pending=text;render();}
 }
 let character='',photoSource=null,photoMask=null,photoOriginal='',photoError='',photoEpoch=0,photoAdjust=false,photoTool='erase';
@@ -219,7 +219,7 @@ function receive(raw){const text=String(raw||'').trim();if(!text||/^\s*(\[.*\]|t
 }
 async function keepAnswer(){if(!pending)return;if(aiMode&&!reviewPending&&!revisionKey){await aiFollow(pending,'answer');return;}const text=pending;pending='';log('answer-confirmed');if(reviewPending){story.facts.addition=text;await feedback('Your words are in the story.',text);reviewPending=false;screen='ready';render();return;}
  if(revisionKey){if(revisionKey==='ending'&&story.facts.consequence===story.facts.ending)story.facts.consequence=text;story.facts[revisionKey]=text;if(demo&&text!==DEMO[revisionKey])demo=false;revisionKey='';await feedback('You changed that part.',text);screen='review';render();return;}
- const answeredPrompt=currentPrompt();accept(story,text);if(story.history.length)story.history[story.history.length-1].question=answeredPrompt;aiPrompt='';await feedback('I heard you.',text,true);screen=advanceStory(story);if(screen==='draw'){toDraw();return;}animateScene=true;render();if(screen==='conversation')speakCurrent();else if(screen==='world-ready')speak('Now, let’s make the story.');else if(screen==='review')speak('Is there anything you’d like to change?');
+ const answeredPrompt=currentPrompt(),oldPlace=story.facts.place;accept(story,text);if(story.history.length)story.history[story.history.length-1].question=answeredPrompt;aiPrompt='';await feedback('I heard you.',text,true);screen=advanceStory(story);if(screen==='draw'){toDraw();return;}animateScene=true;render();maybeGenerateSettingBackground(oldPlace);if(screen==='conversation')speakCurrent();else if(screen==='world-ready')speak('Now, let’s make the story.');else if(screen==='review')speak('Is there anything you’d like to change?');
 }
 function feedback(title,text,showCharacter=false){if(pair){pairFeedback={title,text:text||''};pair.sync();}const epoch=++feedbackEpoch;return new Promise(resolve=>{const el=document.createElement('section');let finished=false,timer;el.className='feedback';el.setAttribute('role','status');el.innerHTML=`${showCharacter?`<div class="feedback-image">${characterHTML()}</div>`:'<span class="feedback-symbol" aria-hidden="true">✓</span>'}<h2>${esc(title)}</h2>${text?`<p>${esc(text)}</p>`:''}<button class="primary" id="feedbackContinue">Continue</button>`;document.body.append(el);const done=()=>{if(finished||epoch!==feedbackEpoch)return;finished=true;clearTimeout(timer);el.remove();pairFeedback=null;pair?.sync();resolve();};$('#feedbackContinue').onclick=done;timer=setTimeout(done,Math.min(5000,Math.max(2300,(text||title).length*45)));});}
 function unsure(){cancelVoice();pending='';if(reviewPending){reviewPending=false;screen='ready';render();return;}if(revisionKey){revisionKey='';screen='review';render();return;}if(aiMode){aiFollow('', 'unsure');return;}const result=unsureStory(story);if(result==='draw'){toDraw();return;}screen=result==='retry'?'conversation':result;render();if(screen==='conversation')speakCurrent();}
@@ -246,15 +246,20 @@ async function showImagePlan(){
   dialog(`<h2>Background request preview</h2><p><strong>No image API call was made.</strong></p><div class="guide-card"><p><strong>Style</strong><br>${esc(p.version)}</p><p><strong>Camera</strong><br>${esc(p.scene.composition.camera_mode)}</p><p><strong>References</strong><br>${p.references.map(r=>esc(r.id+' · '+r.role)).join('<br>')}</p><p><strong>Confirmed location</strong><br>${esc(p.scene.confirmed_story.location)}</p><p><strong>Confirmed visible events</strong><br>${esc(p.scene.confirmed_story.confirmed_events.join(' · ')||'None yet')}</p></div><details><summary>Exact assembled prompt</summary><pre class="prompt-preview">${esc(p.prompt)}</pre></details><p></p><button class="secondary" data-action="close">Done</button>`);
  }catch(error){toast(error.message);}
 }
-async function generateCurrentBackground(){
+function maybeGenerateSettingBackground(previousPlace=''){
+ if(!imageMode||!story.facts.place||story.facts.place===previousPlace||backgroundState?.status==='ready'||backgroundState?.status==='generating')return;
+ if(imageAllowance&&Number.isFinite(imageAllowance.remainingCalls)&&imageAllowance.remainingCalls<1){dialog('<h2>Background generation is unavailable</h2><p>The approved image-test calls have been used. Your story can continue with the sketch background.</p>');return;}
+ setTimeout(()=>generateCurrentBackground(true),0);
+}
+async function generateCurrentBackground(automatic=false){
  if(!imageMode){toast('Turn Image AI on first.');return;}
  if(!story.facts.place){toast('Confirm the story setting first.');return;}
- closeDialog();busy='Painting your story background…';render();
+ closeDialog();backgroundState={sceneId:backgroundState?.sceneId||'setting-pending',assetId:'',revision:backgroundState?.revision||0,status:'generating',cameraMode:'ground-view'};busy='Painting your story background…';render();
  try{
   const data=await generateImageBackground({requestId:crypto.randomUUID(),usageSessionId,adultRoleplay:true,allowPaid:true,facts:story.facts,cameraMode:'auto',trigger:story.facts.ending?'ending':story.facts.problem?'major-event':'setting-confirmed'});
   backgroundState={sceneId:data.sceneId,assetId:data.assetId,revision:(backgroundState?.revision||0)+1,status:'ready',cameraMode:data.cameraMode};
   imageAllowance=data.allowance||imageAllowance;log('image-generated');toast('The new background is ready on the TV.');
- }catch(error){log('image-failed');toast(error.message);}
+ }catch(error){backgroundState={...backgroundState,status:'failed'};log('image-failed');dialog(`<h2>Background wasn’t created</h2><p>${esc(error.message)}</p><p>${automatic?'This happened automatically when the setting was confirmed.':'The manual background request failed.'} Your story is still safe and can continue.</p>`);}
  finally{busy='';render();}
 }
 async function prepare(){const el=$('#prepareStatus');if(el)el.textContent='Getting listening ready on this device…';try{await warmupVoice();voiceReady=true;if($('#prepareStatus'))$('#prepareStatus').textContent='Ready. Try a short answer before handing over the iPad.';}catch{if($('#prepareStatus'))$('#prepareStatus').textContent='Listening could not start here. Enable the typing fallback or enter the child’s words.';}}
