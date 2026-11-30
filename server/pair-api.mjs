@@ -24,7 +24,7 @@ export function cleanSnapshot(input) {
   speech:{id:cleanText(input.speech?.id,80),text:cleanText(input.speech?.text)},
   bookPage:Math.max(0,Math.min(6,Math.trunc(input.bookPage)||0)),
   reviewPending:input.reviewPending===true,revisionKey:FACTS.includes(input.revisionKey)?input.revisionKey:'',returnScreen:SCREENS.has(input.returnScreen)?input.returnScreen:'conversation',
-  questionAi:input.questionAi===true,imageAi:input.imageAi===true,
+  questionAi:input.questionAi===true,imageAi:input.imageAi===true,voiceAi:input.voiceAi===true,usageSessionId:cleanText(input.usageSessionId,80),
   background:sceneId?{sceneId,assetId,revision:Math.max(0,Math.trunc(b.revision)||0),status:['planned','generating','review','ready','failed'].includes(b.status)?b.status:'planned',cameraMode:['ground-view','sky-view'].includes(b.cameraMode)?b.cameraMode:'ground-view'}:null,
  };
 }

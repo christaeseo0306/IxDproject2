@@ -1,9 +1,10 @@
 import {newTV,resumePair,escapeHTML as esc,clearPair} from './pair-client.js';
 import {SCENES} from './sketch-scenes.js';
 import {storyPages} from './lofi-flow.js';
+import {requestVoice} from './ai-client.js';
 
 const main=document.querySelector('#tvMain'),connection=document.querySelector('#tvConnection');
-let pair,state=null,soundEnabled=false,lastSpeech='',renderKey='',soundUnavailable=false;
+let pair,state=null,soundEnabled=false,lastSpeech='',renderKey='',soundUnavailable=false,currentAudio=null,currentAudioUrl='',voiceAbort=null;
 const mic='<svg viewBox="0 0 32 40" aria-hidden="true"><rect x="10" y="2" width="12" height="23" rx="6"/><path d="M4 17v3a12 12 0 0 0 24 0v-3M16 32v6M9 38h14"/></svg>';
 const instructions={welcome:'Let’s make a story together.',intro:'Take a photo of a toy or an object.',capture:'Take a photo of your character.','photo-busy':'Finding your character…',confirm:'Is this your character?',draw:'Draw on your character.',name:'What is your character’s name?','world-ready':'Your world is ready. Let’s make the story.',review:'Is there anything you’d like to change?',ready:'Your story is ready to see.',paused:'Take your time. Your story can wait.'};
 function character(s,extra=''){return s?.character?`<img class="tv-character ${extra}" src="${esc(s.character)}" alt="${esc(s.story?.name||'Your character')}">`:'<span class="tv-default-character"><img src="sketch-assets/97839.svg" alt="Your character"></span>';}
@@ -24,7 +25,7 @@ function renderWaiting(){
 }
 function renderStory(next){
  state=next;if(!state){renderWaiting();return;}
- const key=JSON.stringify([state.screen,state.introStep,state.prompt,state.story,state.character,state.feedback,state.bookPage]);
+ const key=JSON.stringify([state.screen,state.introStep,state.prompt,state.story,state.character,state.feedback,state.bookPage,state.voiceAi]);
  if(key!==renderKey){
   renderKey=key;
   const s=state,world=!s.story.worldDone,book=s.screen==='book';
@@ -37,7 +38,7 @@ function renderStory(next){
  }
  updateResponseStatus();
  const shouldSilence=s=>s.listening||s.screen==='paused'||s.busy;
- if(shouldSilence(state)){speechSynthesis?.cancel();pair.reportSound(state.speech?.id||'','ready');}
+ if(shouldSilence(state)){stopSound();pair.reportSound(state.speech?.id||'','ready');}
  else if(state.speech?.id&&state.speech.id!==lastSpeech){lastSpeech=state.speech.id;if(state.speech.text)say(state.speech.text,state.speech.id);else{speechSynthesis?.cancel();pair.reportSound(lastSpeech,'ready');}}
 }
 function updateResponseStatus(){
@@ -46,7 +47,8 @@ function updateResponseStatus(){
  el.classList.toggle('tv-listening',state.listening);el.innerHTML=`<span class="tv-mic-status">${mic}</span><p>${esc(text)}</p>`;
 }
 function bindSound(){const b=document.querySelector('#enableSound');if(b)b.onclick=()=>{soundEnabled=true;if(window.speechSynthesis){const prime=new SpeechSynthesisUtterance('Ready when you are.');prime.lang='en-US';prime.rate=.85;speechSynthesis.speak(prime);}else soundUnavailable=true;renderKey='';if(state){lastSpeech='';renderStory(state);}else renderWaiting();};}
-function say(text,id){
+function stopSound(){speechSynthesis?.cancel();voiceAbort?.abort();voiceAbort=null;if(currentAudio){currentAudio.pause();currentAudio.src='';currentAudio=null;}if(currentAudioUrl){URL.revokeObjectURL(currentAudioUrl);currentAudioUrl='';}}
+function sayBrowser(text,id){
  if(!soundEnabled)return;
  if(!window.speechSynthesis){soundUnavailable=true;pair.reportSound(id,'ready');updateResponseStatus();return;}
  speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-US';utterance.rate=.85;
@@ -55,14 +57,27 @@ function say(text,id){
  pair.reportSound(id,'speaking');timer=setTimeout(done,Math.max(7000,text.length*130));
  utterance.onstart=()=>{started=true;soundUnavailable=false;clearTimeout(timer);pair.reportSound(id,'speaking');timer=setTimeout(done,Math.max(7000,text.length*130));};utterance.onend=done;utterance.onerror=()=>{soundUnavailable=true;done();};speechSynthesis.speak(utterance);
 }
+async function say(text,id){
+ if(!soundEnabled)return;
+ stopSound();
+ if(!state?.voiceAi){sayBrowser(text,id);return;}
+ pair.reportSound(id,'speaking');voiceAbort=new AbortController();
+ try{
+  const result=await requestVoice({requestId:id,adultRoleplay:true,allowPaid:true,text,usageSessionId:state.usageSessionId},voiceAbort.signal);
+  if(id!==lastSpeech)return;
+  currentAudioUrl=URL.createObjectURL(result.blob);currentAudio=new Audio(currentAudioUrl);
+  const done=()=>{if(id===lastSpeech)pair.reportSound(id,'ready');stopSound();};currentAudio.onended=done;currentAudio.onerror=()=>{stopSound();sayBrowser(text,id);};
+  soundUnavailable=false;await currentAudio.play();
+ }catch(error){if(error.name!=='AbortError'&&id===lastSpeech){stopSound();sayBrowser(text,id);}}
+}
 async function boot(){
  try{
   pair=await resumePair('tv')||await newTV();
   pair.onState=renderStory;
-  pair.onStatus=({connected,peer,error})=>{connection.textContent=!connected?'Reconnecting. Keep both pages open.':!peer&&state?'Waiting for the iPad to reconnect.':'';connection.hidden=connected&&(peer||!state);if(!connected||!peer&&state){speechSynthesis?.cancel();pair.reportSound(lastSpeech,'ready');}};
-  pair.onEnded=message=>{window.speechSynthesis?.cancel();main.innerHTML=`<section class="tv-connect"><h1>See you next story.</h1><p>${esc(message)}</p><a class="primary" href="/tv">Start a new session</a></section>`;connection.hidden=true;};
+  pair.onStatus=({connected,peer,error})=>{connection.textContent=!connected?'Reconnecting. Keep both pages open.':!peer&&state?'Waiting for the iPad to reconnect.':'';connection.hidden=connected&&(peer||!state);if(!connected||!peer&&state){stopSound();pair.reportSound(lastSpeech,'ready');}};
+  pair.onEnded=message=>{stopSound();main.innerHTML=`<section class="tv-connect"><h1>See you next story.</h1><p>${esc(message)}</p><a class="primary" href="/tv">Start a new session</a></section>`;connection.hidden=true;};
   renderStory(pair.initialState);await pair.start();
  }catch(error){main.innerHTML=`<section class="tv-connect"><h1>Let’s reconnect.</h1><p>${esc(error.message)}</p><button class="primary" id="retryTV">Try again</button><a class="quiet-link" href="/">Back to setup</a></section>`;document.querySelector('#retryTV').onclick=()=>{clearPair('tv');boot();};}
 }
-window.addEventListener('pagehide',()=>{pair?.close();speechSynthesis?.cancel();});
+window.addEventListener('pagehide',()=>{pair?.close();stopSound();});
 await boot();
