@@ -112,6 +112,8 @@ For the separate text-only conversation test, see [QUESTION_LAB.md](QUESTION_LAB
 
 The approved Soft Pastel Storyworld references and prompt package are stored under [image-system](image-system/). See [IMAGE_GENERATION_INTEGRATION.md](IMAGE_GENERATION_INTEGRATION.md) for the reviewed API capabilities, architecture and safeguards. The local server can now assemble a free preview request and, only when started with an independently approved image-call file, make a manual image request. No image was generated while implementing this connection.
 
+See [FINAL_PROTOTYPE_COST_ESTIMATE.md](FINAL_PROTOTYPE_COST_ESTIMATE.md) for the full session budget covering contextual questions, ElevenLabs voice, local speech/cutout processing, one or four scene illustrations, deterministic motion, optional animated GIFs and recommended provider limits.
+
 ## Actual API switches (local prototype)
 
 The iPad header has two independent controls. **Question AI: Off** uses the prepared question flow and makes no question-model request; **Question AI: On** starts an adult role-play API session and derives each next question from confirmed answers. **Image AI: Off** makes no image request; **Image AI: On** is available only when the server has a separate image-call allowance, and an adult must still select **Generate background now**. Turning either switch off does not erase confirmed story facts.
