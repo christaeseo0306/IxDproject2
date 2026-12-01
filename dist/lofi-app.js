@@ -222,12 +222,15 @@ function renderCharacterVoice(prompt){
   <div class="character-voice-cutout">${characterHTML('character-image')}</div>
   ${transcript?`<div class="character-transcript" aria-live="polite"><p>${esc(transcript)}</p></div>`:''}
   ${aiFailure?`<p class="character-voice-error" role="alert">I didn’t catch that. Let’s try once more.</p>`:''}
-  <div class="character-voice-control">
+  ${state==='try-again'?`<div class="character-answer-actions">
+   <button class="character-try-again" data-action="talk">Try again</button>
+   <button class="character-next-cta" data-action="${canContinue?'keep-answer':'talk'}" ${canContinue?'':'disabled'}>Next</button>
+  </div>`:`<div class="character-voice-control">
    <span class="voice-pulse pulse-outer" aria-hidden="true"></span><span class="voice-pulse pulse-inner" aria-hidden="true"></span>
    <button class="character-mic-button" data-action="talk" aria-label="${state==='listening'?'Done talking':'Tap to talk'}" aria-pressed="${listening}" ${state==='thinking'?'disabled':''}>${buttonInner}</button>
    <p>${buttonLabel}</p>
   </div>
-  <button class="character-next" data-action="${canContinue?'keep-answer':state==='try-again'?'talk':''}" aria-label="${canContinue?'Keep this answer and continue':'Next'}" ${state==='try-again'?'':'disabled'}><img src="hifi-assets/voice-next-arrow.svg" alt=""></button>
+  <button class="character-next" aria-label="Next" disabled><img src="hifi-assets/voice-next-arrow.svg" alt=""></button>`}
   ${demo&&state==='idle'?'<button class="character-sample-answer" data-action="sample-answer">Use sample answer</button>':''}
  </section>`;
 }
