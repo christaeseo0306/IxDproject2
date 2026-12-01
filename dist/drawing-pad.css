@@ -8,7 +8,7 @@
 .drawing-banner p{max-width:90%;margin:3px 0 0;font-size:clamp(14px,calc(18 * var(--draw-scale)),19px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hifi-drawing-screen .drawing-pad{position:absolute;z-index:2;left:0;right:calc(158 * var(--draw-scale));top:calc(205 * var(--draw-scale));bottom:0;display:grid;place-items:center;border:0;background:transparent;overflow:hidden}
 .hifi-drawing-screen .drawing-pad canvas{width:min(86vw,calc(930 * var(--draw-scale)));height:min(62vw,calc(580 * var(--draw-scale)));max-height:100%;touch-action:none;filter:drop-shadow(0 8px 8px #0001)}
-.drawing-undo-redo{position:absolute;z-index:7;right:calc(72 * var(--draw-scale));top:calc(120 * var(--draw-scale));display:flex;gap:12px}
+.drawing-undo-redo{position:absolute;z-index:7;right:calc(-64 * var(--draw-scale));top:calc(120 * var(--draw-scale));width:calc(222 * var(--draw-scale));min-width:174px;display:flex;justify-content:center;gap:12px}
 .drawing-undo-redo button{width:calc(64 * var(--draw-scale));height:calc(64 * var(--draw-scale));min-width:52px;min-height:52px;border:0;border-radius:50%;background:#fffefa;display:grid;place-items:center;box-shadow:0 3px 8px #0003;padding:0}
 .drawing-undo-redo button:disabled{opacity:.35}.drawing-undo-redo img{width:44%;height:44%}
 .drawing-tool-tray{position:absolute;z-index:6;right:calc(-64 * var(--draw-scale));top:calc(190 * var(--draw-scale));width:calc(222 * var(--draw-scale));height:calc(390 * var(--draw-scale));min-width:174px;min-height:310px;border-radius:17px 0 0 17px;background:#fffefa;box-shadow:0 4px 10px #0003;overflow:visible}
@@ -22,4 +22,4 @@
 .drawing-done{position:absolute;z-index:8;right:calc(35 * var(--draw-scale));bottom:calc(42 * var(--draw-scale));width:calc(77 * var(--draw-scale));height:calc(77 * var(--draw-scale));min-width:62px;min-height:62px;border:0;border-radius:50%;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;display:grid;place-items:center;box-shadow:0 3px 10px #0003;padding:0}
 .drawing-done:disabled{background:#fff;opacity:.35}.drawing-done img{width:50%;height:50%}
 @media(max-height:680px){.drawing-banner{top:45px}.hifi-drawing-screen .drawing-pad{top:145px}.drawing-tool-tray{top:150px}.drawing-undo-redo{top:75px}}
-@media(max-width:760px){.drawing-banner{min-width:70vw;width:74vw}.hifi-drawing-screen .drawing-pad{right:120px}.drawing-tool-tray{right:-55px}.drawing-undo-redo{right:45px}}
+@media(max-width:760px){.drawing-banner{min-width:70vw;width:74vw}.hifi-drawing-screen .drawing-pad{right:120px}.drawing-tool-tray,.drawing-undo-redo{right:-55px}}
