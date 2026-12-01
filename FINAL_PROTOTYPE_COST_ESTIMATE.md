@@ -27,7 +27,8 @@ With a combined $10 usage budget, expect approximately **20–39 practical test 
 | Gentle environment motion | Website animation | $0 |
 | Character movement | Website animation | $0 |
 | Speech recognition | Runs locally on iPad | $0 |
-| Object recognition and cutout | Runs locally on iPad | $0 |
+| Object outlining and cutout | Runs locally on iPad | $0 |
+| Optional object label recognition | One vision input after cutout selection; child confirmation required | Counted within the text/vision test allowance |
 | **Estimated total** |  | **$0.20–$0.36** |
 
 ## What $10 can produce

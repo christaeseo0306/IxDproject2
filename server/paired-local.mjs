@@ -10,6 +10,7 @@ import {LocalImageAssets} from './image-assets.mjs';
 import {LocalUsageStore,createUsageApi} from './usage-store.mjs';
 import {openVoiceBudget} from './voice-budget.mjs';
 import {createVoiceApi} from './voice-api.mjs';
+import {createObjectApi} from './object-api.mjs';
 
 const root=resolve(import.meta.dirname,'../dist');
 const api=createPairApi(new MemoryPairStore());
@@ -40,6 +41,7 @@ const usageApi=createUsageApi(usageStore);
 const questions=createQuestionLabApi({apiKey,budget,usage:usageStore});
 const images=createImageApi({apiKey,budget:imageBudget,assets:imageAssets,usage:usageStore});
 const voice=createVoiceApi({apiKey:voiceApiKey,voiceId,budget:voiceBudget,usage:usageStore});
+const objects=createObjectApi({apiKey,budget,usage:usageStore});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.wasm':'application/wasm','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
 const port=Number(process.env.PORT)||4173;
 const server=http.createServer(async(req,res)=>{
@@ -54,10 +56,10 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/api/usage'&&req.method==='GET'){
    const request=new Request(`http://${host}${req.url}`,{method:req.method,headers:req.headers}),result=await usageApi(request);res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
   }
-  if(path.startsWith('/api/questions/')||path.startsWith('/api/images/')||path.startsWith('/api/voice/')){
-   let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>30000){res.writeHead(413);res.end('Message too large.');return;}chunks.push(chunk);}
+  if(path.startsWith('/api/questions/')||path.startsWith('/api/images/')||path.startsWith('/api/voice/')||path.startsWith('/api/objects/')){
+   const max=path.startsWith('/api/objects/')?1500000:30000;let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>max){res.writeHead(413);res.end('Message too large.');return;}chunks.push(chunk);}
    const request=new Request(`http://${host}${req.url}`,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
-   const result=path.startsWith('/api/questions/')?await questions(request):path.startsWith('/api/images/')?await images(request):await voice(request);
+   const result=path.startsWith('/api/questions/')?await questions(request):path.startsWith('/api/images/')?await images(request):path.startsWith('/api/objects/')?await objects(request):await voice(request);
    res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
   }
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}

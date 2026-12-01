@@ -1,7 +1,7 @@
 const TTL = 60 * 60 * 1000;
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
 const TOKEN = /^[a-f0-9]{64}$/;
-const SCREENS = new Set(['welcome','intro','capture','photo-busy','confirm','draw','name','conversation','world-ready','review','ready','book','paused']);
+const SCREENS = new Set(['welcome','intro','capture','photo-busy','confirm','object-confirm','draw','name','conversation','world-ready','review','ready','book','paused']);
 const FACTS = ['character','ability','goal','place','problem','action','detail','reason','consequence','ending','addition'];
 const json = (data, status = 200) => Response.json(data, {status, headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const randomToken = () => [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2,'0')).join('');
@@ -24,7 +24,7 @@ export function cleanSnapshot(input) {
   speech:{id:cleanText(input.speech?.id,80),text:cleanText(input.speech?.text)},
   bookPage:Math.max(0,Math.min(6,Math.trunc(input.bookPage)||0)),
   reviewPending:input.reviewPending===true,revisionKey:FACTS.includes(input.revisionKey)?input.revisionKey:'',returnScreen:SCREENS.has(input.returnScreen)?input.returnScreen:'conversation',
-  questionAi:input.questionAi===true,imageAi:input.imageAi===true,voiceAi:input.voiceAi===true,usageSessionId:cleanText(input.usageSessionId,80),
+  questionAi:input.questionAi===true,objectAi:input.objectAi===true,imageAi:input.imageAi===true,voiceAi:input.voiceAi===true,usageSessionId:cleanText(input.usageSessionId,80),
   background:sceneId?{sceneId,assetId,revision:Math.max(0,Math.trunc(b.revision)||0),status:['planned','generating','review','ready','failed'].includes(b.status)?b.status:'planned',cameraMode:['ground-view','sky-view'].includes(b.cameraMode)?b.cameraMode:'ground-view'}:null,
  };
 }
