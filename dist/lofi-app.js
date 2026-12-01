@@ -348,7 +348,7 @@ document.addEventListener('click',async e=>{
  case 'object-yes':confirmedObject={label:objectGuess.primaryLabel,features:objectGuess.visibleFeatures||[],confirmedByChild:true,source:'vision'};startCharacterQuestions();break;
  case 'object-correct':correctObject();break;
  case 'finish-drawing':await finishDrawing();break;
- case 'eraser':eraser=!eraser;renderDrawing();break;
+ case 'eraser':eraser=true;renderDrawing();break;
  case 'undo-draw':if(drawUndo.length){drawRedo.push(inkCanvas.getContext('2d').getImageData(0,0,1024,640));inkCanvas.getContext('2d').putImageData(drawUndo.pop(),0,0);drawCount=Math.max(0,drawCount-1);renderDrawing();}break;
  case 'redo-draw':if(drawRedo.length){drawUndo.push(inkCanvas.getContext('2d').getImageData(0,0,1024,640));inkCanvas.getContext('2d').putImageData(drawRedo.pop(),0,0);drawCount++;renderDrawing();}break;
  case 'skip-name':saveName('');break;
