@@ -1,0 +1,23 @@
+.drawing-pad-screen{overflow:hidden;background:#fffdf8}
+.drawing-pad-screen .topbar,.drawing-pad-screen .pair-status{display:none}
+.drawing-pad-screen main{height:100dvh;max-width:none;padding:0}
+.hifi-drawing-screen{--draw-scale:min(calc(100vw / 1180),calc(100dvh / 820));position:relative;width:100%;height:100%;min-height:620px;overflow:hidden;background:#fffdf8 url("hifi-assets/drawing-pad/paper.png") center/cover;color:#111}
+.hifi-drawing-screen::before{content:"";position:absolute;z-index:1;left:-10px;right:0;top:38px;height:26px;background:radial-gradient(circle at 13px 13px,#fff 0 9px,#d7d7d7 10px,#0000 11px) 0 0/42px 26px repeat-x;filter:drop-shadow(0 2px 3px #0002);pointer-events:none}
+.drawing-banner{position:absolute;z-index:4;left:50%;top:calc(78 * var(--draw-scale));width:calc(720 * var(--draw-scale));height:calc(120 * var(--draw-scale));min-width:500px;min-height:84px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;background:url("hifi-assets/drawing-pad/banner.svg") center/100% 100% no-repeat;padding:8px 50px 16px;text-align:center}
+.drawing-banner h1{margin:0;font:400 clamp(34px,calc(56 * var(--draw-scale)),58px)/1.02 Georgia,"Times New Roman",serif;letter-spacing:0}
+.drawing-banner p{max-width:90%;margin:3px 0 0;font-size:clamp(14px,calc(18 * var(--draw-scale)),19px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hifi-drawing-screen .drawing-pad{position:absolute;z-index:2;left:0;right:calc(158 * var(--draw-scale));top:calc(205 * var(--draw-scale));bottom:0;display:grid;place-items:center;border:0;background:transparent;overflow:hidden}
+.hifi-drawing-screen .drawing-pad canvas{width:min(86vw,calc(930 * var(--draw-scale)));height:min(62vw,calc(580 * var(--draw-scale)));max-height:100%;touch-action:none;filter:drop-shadow(0 8px 8px #0001)}
+.drawing-undo-redo{position:absolute;z-index:7;right:calc(72 * var(--draw-scale));top:calc(120 * var(--draw-scale));display:flex;gap:12px}
+.drawing-undo-redo button{width:calc(64 * var(--draw-scale));height:calc(64 * var(--draw-scale));min-width:52px;min-height:52px;border:0;border-radius:50%;background:#fffefa;display:grid;place-items:center;box-shadow:0 3px 8px #0003;padding:0}
+.drawing-undo-redo button:disabled{opacity:.35}.drawing-undo-redo img{width:44%;height:44%}
+.drawing-tool-tray{position:absolute;z-index:6;right:calc(-64 * var(--draw-scale));top:calc(190 * var(--draw-scale));width:calc(222 * var(--draw-scale));height:calc(390 * var(--draw-scale));min-width:174px;min-height:310px;border-radius:17px 0 0 17px;background:#fffefa;box-shadow:0 4px 10px #0003;overflow:visible}
+.pencil-art{display:none}.pencil-hit{position:absolute;left:0;top:18px;width:76%;height:54px;border:0;background:linear-gradient(90deg,#e83c83 0 19%,#a9afb0 19% 28%,#f8c331 28% 100%);clip-path:polygon(0 10%,84% 10%,100% 50%,84% 90%,0 90%);box-shadow:0 4px 5px #0002}
+.crayon-art{position:absolute;left:calc(-28 * var(--draw-scale));top:calc(68 * var(--draw-scale));width:calc(310 * var(--draw-scale));height:calc(310 * var(--draw-scale));object-fit:contain;transform:rotate(90deg);pointer-events:none}
+.crayon-hit{position:absolute;left:-10px;width:82%;height:64px;border:0;background:transparent}.crayon-0{top:92px}.crayon-1{top:156px}.crayon-2{top:220px}.crayon-3{top:284px}
+.pencil-hit[aria-pressed="true"],.crayon-hit[aria-pressed="true"]{filter:drop-shadow(0 0 5px #7ea500);transform:translateX(-18px)}
+.drawing-eraser{position:absolute;right:8px;bottom:4px;border:0;background:transparent;color:#666;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.drawing-done{position:absolute;z-index:8;right:calc(35 * var(--draw-scale));bottom:calc(42 * var(--draw-scale));width:calc(77 * var(--draw-scale));height:calc(77 * var(--draw-scale));min-width:62px;min-height:62px;border:0;border-radius:50%;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;display:grid;place-items:center;box-shadow:0 3px 10px #0003;padding:0}
+.drawing-done:disabled{background:#fff;opacity:.35}.drawing-done img{width:50%;height:50%}
+@media(max-height:680px){.drawing-banner{top:45px}.hifi-drawing-screen .drawing-pad{top:145px}.drawing-tool-tray{top:150px}.drawing-undo-redo{top:75px}}
+@media(max-width:760px){.drawing-banner{min-width:70vw;width:74vw}.hifi-drawing-screen .drawing-pad{right:120px}.drawing-tool-tray{right:-55px}.drawing-undo-redo{right:45px}}
