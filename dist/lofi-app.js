@@ -401,5 +401,10 @@ if(pair){
  pair.onConnectionLost=()=>{if(listening||busy){cancelVoice();render();}};
  if(!saved||saved.screen==='welcome')setTimeout(showInitialAiSetup,0);
 }
+const designPreview=new URLSearchParams(location.search).get('preview');
+if(!pair&&['draw','conversation','book'].includes(designPreview)){
+ const sample=freshStory();story={...sample,name:'Squishy',drawn:true,worldDone:true,key:'character',facts:{...sample.facts,character:'playful, kind, and has a superpower',ability:'flies to help people',place:'a small village in the forest',goal:'save villagers in danger',problem:'a cooking fire spreads through the village',action:'flies through the sky and carries people to safety',reason:'everyone needs help getting away from the fire',consequence:'everyone is safe',ending:'the villagers are happy and celebrate together'}};
+ character=asset('b1a02.svg');demo=true;adultReady=true;allowTyping=true;aiPrompt='What is Squishy like?';bookPage=0;screen=designPreview;
+}
 window.addEventListener('pagehide',()=>{stopCamera();cancelVoice();pair?.close();});
 render();

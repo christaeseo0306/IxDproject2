@@ -23,4 +23,5 @@ async function launch(pair){
  await import('./lofi-app.js');
  await pair.start();
 }
-try{const saved=await resumePair('ipad');if(saved)await launch(saved);else gateHTML();}catch(error){gateHTML(error.message);}
+if(['draw','conversation','book'].includes(params.get('preview'))){gate.remove();document.querySelector('#pairStatus').hidden=true;document.body.classList.add('design-preview');await import('./lofi-app.js');}
+else try{const saved=await resumePair('ipad');if(saved)await launch(saved);else gateHTML();}catch(error){gateHTML(error.message);}
