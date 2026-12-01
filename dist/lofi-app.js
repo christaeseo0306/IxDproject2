@@ -231,6 +231,7 @@ function renderCharacterVoice(prompt){
    <button class="character-mic-button" data-action="talk" aria-label="${state==='listening'?'Done talking':'Tap to talk'}" aria-pressed="${listening}" ${state==='thinking'?'disabled':''}>${buttonInner}</button>
    <p>${buttonLabel}</p>
   </div>
+  ${state==='idle'?'<button class="character-type-instead" data-action="type">Type instead</button>':''}
   <button class="character-next" aria-label="Next" disabled><img src="hifi-assets/voice-next-arrow.svg" alt=""></button>`}
   ${demo&&state==='idle'?'<button class="character-sample-answer" data-action="sample-answer">Use sample answer</button>':''}
  </section>`;
