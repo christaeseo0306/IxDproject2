@@ -1,8 +1,8 @@
 .drawing-pad-screen{overflow:hidden;background:#fffdf8}
 .drawing-pad-screen .topbar,.drawing-pad-screen .pair-status{display:none}
 .drawing-pad-screen main{height:100dvh;max-width:none;padding:0}
-.hifi-drawing-screen{--draw-scale:min(calc(100vw / 1180),calc(100dvh / 820));position:relative;width:100%;height:100%;min-height:620px;overflow:hidden;background:#fffdf8 url("hifi-assets/drawing-pad/paper.png") center/cover;color:#111}
-.hifi-drawing-screen::before{content:"";position:absolute;z-index:1;left:0;right:0;top:38px;height:25px;background:url("hifi-assets/drawing-pad/holes-on-paper.svg") left top/auto 25px repeat-x;pointer-events:none}
+.hifi-drawing-screen{--draw-scale:min(calc(100vw / 1180),calc(100dvh / 820));--paper-top:max(38px,calc(100dvh - 66.45vw));position:relative;width:100%;height:100%;min-height:620px;overflow:hidden;background:#f4f4f4 url("hifi-assets/drawing-pad/warm-cream-paper.png") center bottom/100% auto no-repeat;color:#111}
+.hifi-drawing-screen::before{content:"";position:absolute;z-index:1;left:0;right:0;top:var(--paper-top);height:25px;background:url("hifi-assets/drawing-pad/holes-on-paper.svg") left top/auto 25px repeat-x;pointer-events:none}
 .drawing-banner{position:absolute;z-index:4;left:50%;top:calc(78 * var(--draw-scale));width:calc(720 * var(--draw-scale));height:calc(120 * var(--draw-scale));min-width:500px;min-height:84px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;background:url("hifi-assets/drawing-pad/banner.svg") center/100% 100% no-repeat;padding:8px 50px 16px;text-align:center}
 .drawing-banner h1{margin:0;font:400 clamp(34px,calc(56 * var(--draw-scale)),58px)/1.02 Georgia,"Times New Roman",serif;letter-spacing:0}
 .drawing-banner p{max-width:90%;margin:3px 0 0;font-size:clamp(14px,calc(18 * var(--draw-scale)),19px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
