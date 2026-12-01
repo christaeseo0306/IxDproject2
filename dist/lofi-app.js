@@ -145,6 +145,7 @@ $('#homeButton').onclick=()=>{if(screen==='welcome')return;dialog('<h2>Start aga
 function reset(showSetup=false){aiEpoch++;aiAbort?.abort();if(questionToken)endContextualSession(questionToken);questionToken='';usageSessionId=crypto.randomUUID();aiMode=false;aiTranscript=[];aiPrompt='';aiQueued=null;aiAfterDraw=null;aiFailure='';aiClarifications=0;imageMode=false;imagePlan=null;backgroundState=null;imageAllowance=null;voiceMode=false;voiceAllowance=null;stopCamera();clearScan();cancelVoice();photoEpoch++;feedbackEpoch++;$('.feedback')?.remove();closeDialog();story=freshStory();screen='welcome';introStep=0;demo=false;character='';photoSource=null;photoMask=null;pending='';revisionKey='';reviewPending=false;events=[];bookPage=0;drawCount=0;render();if(showSetup)setTimeout(showInitialAiSetup,0);}
 function header(){$('#modeButton').textContent=aiMode?'Question AI: On':'Question AI: Off';$('#modeButton').setAttribute('aria-pressed',String(aiMode));$('#modeButton').disabled=!!busy||listening;const imageButton=$('#imageModeButton');if(imageButton){imageButton.textContent=imageMode?'Image AI: On':'Image AI: Off';imageButton.setAttribute('aria-pressed',String(imageMode));imageButton.disabled=!!busy||listening;}const voiceButton=$('#voiceModeButton');if(voiceButton){voiceButton.textContent=voiceMode?'Voice AI: On':'Voice AI: Off';voiceButton.setAttribute('aria-pressed',String(voiceMode));voiceButton.disabled=!!busy||listening;}const active=['conversation','world-ready','review','ready','book'].includes(screen);$('#phaseIndicator').innerHTML=active?`<${story.worldDone?'span':'strong'}>Build the world</${story.worldDone?'span':'strong'}><${story.worldDone?'strong':'span'}>Make the story</${story.worldDone?'strong':'span'}>`:'';$('#pauseButton').hidden=!['conversation','world-ready','review'].includes(screen);}
 function render(){header();$('#toast').classList.remove('visible');main.innerHTML='';
+ document.body.classList.toggle('character-voice-screen',screen==='conversation'&&!story.worldDone&&['character','ability','goal'].includes(story.key));
  const renders={welcome:renderWelcome,intro:renderIntro,capture:renderCapture,'photo-busy':renderPhotoBusy,confirm:renderConfirm,draw:renderDrawing,name:renderName,conversation:renderConversation,'world-ready':renderWorldReady,review:renderReview,ready:renderReady,book:renderBook,paused:renderPause};
  (renders[screen]||renderWelcome)();requestAnimationFrame(fitScenes);window.scrollTo({top:0,behavior:'instant'});pair?.sync();
  if(pair){const button=document.querySelector('[data-action="talk"]');if(button)button.disabled=!pair.connected||!pair.peerConnected||pair.sound?.status==='speaking'||!!(pair.speech.text&&pair.sound?.id!==pair.speech.id);}
@@ -209,23 +210,45 @@ function sceneMarkup(stage=sceneStage()){if(demo&&stage>0){const id=({1:'19:1943
 function fitScenes(){document.querySelectorAll('.figma-viewport').forEach(v=>{const b=v.parentElement.getBoundingClientRect();v.style.transform=`scale(${Math.min(b.width/1194,b.height/578)})`;});}
 window.addEventListener('resize',fitScenes);
 function voiceMarkup(){return `<div class="voice-area">${busy?`${bars()}<p class="voice-caption" role="status">${esc(busy)}</p><button class="text-button" data-action="cancel-listening">Cancel</button>`:`<button class="mic-button ${listening?'listening':''}" data-action="talk" aria-label="${listening?'Done talking':'Tap to talk'}" aria-pressed="${listening}"><img src="${asset('b66bd.svg')}" alt=""></button>${aiFailure?`<div class="ai-error" role="alert">${esc(aiFailure)}</div>`:''}<p class="voice-caption ${pending?'heard':''}" aria-live="polite">${esc(pending|| (listening?'I’m listening. Tap when you’re done.':'Tap to talk'))}</p>${pending?'<div class="voice-actions"><button class="primary" data-action="keep-answer">Keep it</button><button class="secondary" data-action="say-again">Say again</button></div>':''}`}</div>${!busy&&!pending&&!listening?`<div class="voice-small"><button class="text-button" data-action="hear">Hear again</button><button class="text-button" data-action="unsure">I don’t know yet</button>${allowTyping?'<button class="text-button" data-action="type">Type instead</button>':''}</div>${demo?'<div class="voice-small"><button class="demo-answer" data-action="sample-answer">Use sample answer</button></div>':''}`:''}`;}
+function renderCharacterVoice(prompt){
+ const state=busy?'thinking':listening?'listening':pending||aiFailure?'try-again':'idle';
+ const transcript=pending||(listening?'I’m listening…':'');
+ const micIcon=`<img class="character-voice-mic-icon" src="hifi-assets/voice-mic.svg" alt="">`;
+ const buttonInner=state==='thinking'?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':micIcon;
+ const buttonLabel={idle:'Your turn!',listening:'Listening…',thinking:'Thinking…','try-again':'Try again'}[state];
+ const canContinue=state==='try-again'&&!!pending;
+ main.innerHTML=`<section class="character-voice-layout is-${state}" aria-labelledby="questionText">
+  <div class="character-question-bubble"><h1 id="questionText">${esc(prompt)}</h1></div>
+  <div class="character-voice-cutout">${characterHTML('character-image')}</div>
+  ${transcript?`<div class="character-transcript" aria-live="polite"><p>${esc(transcript)}</p></div>`:''}
+  ${aiFailure?`<p class="character-voice-error" role="alert">I didn’t catch that. Let’s try once more.</p>`:''}
+  <div class="character-voice-control">
+   <span class="voice-pulse pulse-outer" aria-hidden="true"></span><span class="voice-pulse pulse-inner" aria-hidden="true"></span>
+   <button class="character-mic-button" data-action="talk" aria-label="${state==='listening'?'Done talking':'Tap to talk'}" aria-pressed="${listening}" ${state==='thinking'?'disabled':''}>${buttonInner}</button>
+   <p>${buttonLabel}</p>
+  </div>
+  <button class="character-next" data-action="${canContinue?'keep-answer':state==='try-again'?'talk':''}" aria-label="${canContinue?'Keep this answer and continue':'Next'}" ${state==='try-again'?'':'disabled'}><img src="hifi-assets/voice-next-arrow.svg" alt=""></button>
+  ${demo&&state==='idle'?'<button class="character-sample-answer" data-action="sample-answer">Use sample answer</button>':''}
+ </section>`;
+}
 function renderConversation(){const world=!story.worldDone,prompt=reviewPending?'Is there anything you’d like to change?':currentPrompt(),kicker=world?`Tell me about ${story.name||'your character'}`:`Let’s build ${story.name?story.name+'’s':'your'} story`;
+ if(world&&['character','ability','goal'].includes(story.key)){renderCharacterVoice(prompt);return;}
  main.innerHTML=world?`<section class="conversation character-conversation"><div class="character-spot">${characterHTML('character-image')}</div><div class="question-area"><p class="question-kicker">${esc(kicker)}${aiMode?' · AI':''}</p><h1 id="questionText">${esc(prompt)}</h1>${voiceMarkup()}</div></section>`:`<section class="conversation story-conversation"><div class="story-scene" aria-label="Your story scene">${sceneMarkup()}</div><div class="story-question"><div><p class="question-kicker">${esc(kicker)}${aiMode?' · AI':''}</p><h1 id="questionText">${esc(prompt)}</h1></div><div>${voiceMarkup()}</div></div></section>`;
  if(animateScene){document.querySelector('.story-scene')?.classList.add('scene-enter');animateScene=false;}
  bindCharacterDrag();
 }
 function bindCharacterDrag(){const el=$('#sceneCharacter');if(!el)return;let start=null;el.onpointerdown=e=>{start={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);};el.onpointermove=e=>{if(!start)return;const b=el.parentElement.getBoundingClientRect();const x=Math.max(-b.width*.3,Math.min(b.width*.3,e.clientX-start.x)),y=Math.max(-b.height*.2,Math.min(b.height*.2,e.clientY-start.y));el.style.transform=`translate(${x}px,${y}px)`;};el.onpointerup=el.onpointercancel=()=>start=null;}
 async function toggleTalk(){if(busy)return;if(pending){pending='';render();}
- if(listening){const epoch=voiceEpoch;listening=false;busy='Listening to your words…';render();try{const blob=await recorder.stop(),text=await transcribeAudio(blob);if(epoch!==voiceEpoch||screen!=='conversation')return;busy='';receive(text);}catch{if(epoch!==voiceEpoch)return;busy='';render();toast('I didn’t catch that. Can you say it again?');}return;}
- const epoch=++voiceEpoch;window.speechSynthesis?.cancel();busy=voiceReady?'Opening the microphone…':'Getting ready to listen…';render();
+ if(listening){const epoch=voiceEpoch;listening=false;busy='Listening to your words…';render();try{const blob=await recorder.stop(),text=await transcribeAudio(blob);if(epoch!==voiceEpoch||screen!=='conversation')return;busy='';receive(text);}catch{if(epoch!==voiceEpoch)return;busy='';aiFailure='I didn’t catch that.';render();toast('I didn’t catch that. Can you say it again?');}return;}
+ const epoch=++voiceEpoch;window.speechSynthesis?.cancel();aiFailure='';busy=voiceReady?'Opening the microphone…':'Getting ready to listen…';render();
  try{if(!voiceReady){await warmupVoice();voiceReady=true;}if(epoch!==voiceEpoch||screen!=='conversation')return;await recorder.start();if(epoch!==voiceEpoch||screen!=='conversation'){recorder.cancel();return;}busy='';listening=true;render();recorder.timer=setTimeout(()=>{if(listening)toggleTalk();},20000);log('listening');}
- catch{if(epoch!==voiceEpoch)return;recorder.cancel();busy='';render();toast('Ask your grown-up to allow the microphone or help you answer.');}
+ catch{if(epoch!==voiceEpoch)return;recorder.cancel();busy='';aiFailure='The microphone could not hear you.';render();toast('Ask your grown-up to allow the microphone or help you answer.');}
 }
 function receive(raw){const text=String(raw||'').trim();if(!text||/^\s*(\[.*\]|thank you for watching[.!]?|you[.!]?)\s*$/i.test(text)){render();toast('I didn’t catch that. Can you say it again?');return;}
  if(/^(stop|take a break|i want to stop|i need a break)[.!]?$/i.test(text)){pause();return;}
  if(/^(i (don.t|do not) know|not sure|i.m not sure|skip)[.!]?$/i.test(text)){unsure();return;}
  if(reviewPending&&/^(no|nope|nothing|no thanks|it.s done|i.m done|done|no changes)[.!]?$/i.test(text)){screen='ready';reviewPending=false;render();return;}
- const route=screenInput(text);if(route!=='review'){boundary(route);return;}pending=text.slice(0,260);render();
+ const route=screenInput(text);if(route!=='review'){boundary(route);return;}aiFailure='';pending=text.slice(0,260);render();
 }
 async function keepAnswer(){if(!pending)return;if(aiMode&&!reviewPending&&!revisionKey){await aiFollow(pending,'answer');return;}const text=pending;pending='';log('answer-confirmed');if(reviewPending){story.facts.addition=text;await feedback('Your words are in the story.',text);reviewPending=false;screen='ready';render();return;}
  if(revisionKey){if(revisionKey==='ending'&&story.facts.consequence===story.facts.ending)story.facts.consequence=text;story.facts[revisionKey]=text;if(demo&&text!==DEMO[revisionKey])demo=false;revisionKey='';await feedback('You changed that part.',text);screen='review';render();return;}
