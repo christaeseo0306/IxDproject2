@@ -30,14 +30,14 @@ function renderStory(next){
  const key=JSON.stringify([state.screen,state.introStep,state.prompt,state.story,state.character,state.feedback,state.bookPage,state.voiceAi,state.imageAi,state.background]);
  if(key!==renderKey){
   renderKey=key;
-  const s=state,world=!s.story.worldDone,book=s.screen==='book';
+  const s=state,book=s.screen==='book';
   let content;
   const characterReady=!!(s.story?.drawn&&s.story?.facts?.character);
   if(s.feedback)content=`<section class="tv-feedback">${characterReady?`<div class="tv-ack-character">${character(s)}</div>`:''}<h1>${esc(s.feedback.title)}</h1>${s.feedback.text?`<p class="tv-answer">“${esc(s.feedback.text)}”</p>`:''}<p class="tv-helper">${characterReady?'Your words are part of the story.':'Keep going on the iPad.'}</p></section>`;
   else if(book){const pages=storyPages(s.story),page=pages[s.bookPage-1];content=s.bookPage===0?`<section class="tv-book-cover">${character(s)}<p>Made by you</p><h1>${esc(s.story.name?s.story.name+'’s':'My')} Story</h1></section>`:`<section class="tv-book-page">${scene(s,page?.scene??4)}<div><p class="device-label">Page ${s.bookPage} of ${pages.length}</p><h1>${esc(page?.title||'Your story')}</h1><p class="tv-page-words">${esc(page?.text||'')}</p></div></section>`;}
   else if(characterReady)content=`<section class="tv-preview-stage ${s.screen==='paused'?'tv-paused':''}">${scene(s)}</section>`;
   else content=`<section class="tv-before-stage"><p>Keep creating on your iPad</p><h1>${esc(s.screen==='draw'?'Finish drawing your character.':s.screen==='conversation'?'Tell us about your character.':(instructions[s.screen]||'Your character will appear here soon.'))}</h1><div class="tv-response-status" id="tvResponseStatus"></div></section>`;
-  main.innerHTML=`${characterReady?'':`<header class="tv-header"><span>little story lab</span><div class="tv-progress" aria-label="Story stage"><span class="${world?'active':''}">Build the world</span><span class="${!world?'active':''}">Make the story</span></div><span class="tv-room">TV · ${pair.code}</span></header>`}${content}${!soundEnabled?soundSetup():''}`;
+  main.innerHTML=`${content}${!soundEnabled?soundSetup():''}`;
   bindSound();requestAnimationFrame(fit);
  }
  updateResponseStatus();
