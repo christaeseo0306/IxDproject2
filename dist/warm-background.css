@@ -1,0 +1,17 @@
+:root,
+html,
+body {
+  background-color: #fffdf8 !important;
+}
+
+.hifi-start-body,
+.hifi-start,
+.pair-gate,
+.hifi-pair-gate,
+.tv-body,
+.drawing-pad-screen,
+.hifi-drawing-screen,
+.character-voice-screen,
+.character-voice-layout {
+  background-color: #fffdf8 !important;
+}
