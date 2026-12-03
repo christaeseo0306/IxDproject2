@@ -13,24 +13,26 @@
 .character-transcript p{margin:0;font-size:clamp(20px,calc(28 * var(--screen-scale)),30px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .is-listening .character-transcript p{color:#8b8b8b}
 .character-voice-control{position:absolute;z-index:5;left:50%;bottom:calc(45 * var(--screen-scale));width:calc(176 * var(--screen-scale));min-width:132px;height:calc(176 * var(--screen-scale));min-height:132px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-.character-mic-button{position:relative;z-index:2;width:calc(104 * var(--screen-scale));height:calc(104 * var(--screen-scale));min-width:82px;min-height:82px;border:0;border-radius:50%;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;color:#111;display:grid;place-items:center;box-shadow:0 5px 10px #3333;padding:0}
+.character-mic-button{position:relative;z-index:2;width:calc(104 * var(--screen-scale));height:calc(104 * var(--screen-scale));min-width:82px;min-height:82px;border:0;border-radius:50%;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;color:#111;display:grid;place-items:center;box-shadow:0 2px 10px #00000040;padding:0}
 .character-mic-button:disabled{opacity:1;cursor:default}
 .character-voice-mic-icon{width:calc(40 * var(--screen-scale));height:calc(40 * var(--screen-scale));min-width:32px;min-height:32px}
-.character-voice-control>p{position:relative;z-index:3;margin:calc(10 * var(--screen-scale)) 0 0;font-size:clamp(18px,calc(24 * var(--screen-scale)),25px);line-height:1.1;white-space:nowrap}
+.character-voice-control>p{position:relative;z-index:3;margin:calc(10 * var(--screen-scale)) 0 0;font-size:clamp(20px,calc(32 * var(--screen-scale)),32px);font-weight:500;line-height:1;white-space:nowrap}
 .is-listening .character-voice-control>p{color:#8b8b8b}
 .voice-pulse{display:none;position:absolute;z-index:0;top:calc(-20 * var(--screen-scale));left:50%;transform:translateX(-50%);border-radius:50%;background-position:center;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
 .is-listening .voice-pulse{display:block;animation:character-voice-pulse 1.35s ease-in-out infinite alternate}
 .pulse-outer{width:calc(144 * var(--screen-scale));height:calc(144 * var(--screen-scale));background-image:url("hifi-assets/voice-pulse-outer.svg")}
 .pulse-inner{top:calc(-10 * var(--screen-scale));width:calc(124 * var(--screen-scale));height:calc(124 * var(--screen-scale));background-image:url("hifi-assets/voice-pulse-inner.svg");animation-delay:-.35s!important}
-.thinking-dots{display:flex;gap:8px;align-items:center}
-.thinking-dots i{display:block;width:8px;height:8px;border-radius:50%;background:#111;animation:character-thinking-dot .9s infinite alternate}
+.thinking-dots{display:flex;gap:10px;align-items:center}
+.thinking-dots i{display:block;width:14px;height:14px;border-radius:50%;background:#111;animation:character-thinking-dot .9s infinite alternate}
 .thinking-dots i:nth-child(2){animation-delay:.18s}.thinking-dots i:nth-child(3){animation-delay:.36s}
 .character-next{position:absolute;z-index:6;right:calc(58 * var(--screen-scale));bottom:calc(64 * var(--screen-scale));width:calc(72 * var(--screen-scale));height:calc(72 * var(--screen-scale));min-width:58px;min-height:58px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 7px 18px #0002;padding:0}
 .character-next img{width:50%;height:50%}.character-next:disabled{opacity:.35}
 .character-type-instead{position:absolute;z-index:7;left:calc(50% + calc(92 * var(--screen-scale)));bottom:calc(77 * var(--screen-scale));border:0;border-bottom:2px solid #121212;background:transparent;color:#121212;padding:0 0 2px;font-size:clamp(18px,calc(23 * var(--screen-scale)),24px);font-weight:500;line-height:1;white-space:nowrap}
 .character-type-instead:active{transform:translateY(2px)}
 .character-answer-actions{position:absolute;z-index:8;left:50%;top:calc(629 * var(--screen-scale));transform:translateX(-50%);display:flex;align-items:center;gap:calc(55 * var(--screen-scale))}
-.character-try-again{border:0;border-bottom:2px solid #121212;background:transparent;color:#121212;padding:0 0 2px;font-size:clamp(22px,calc(32 * var(--screen-scale)),34px);font-weight:600;line-height:1;white-space:nowrap}
+.character-try-again{width:calc(160 * var(--screen-scale));min-width:132px;border:0;background:transparent;color:#121212;padding:0;display:flex;flex-direction:column;align-items:center;gap:calc(10 * var(--screen-scale));font-size:clamp(20px,calc(32 * var(--screen-scale)),32px);font-weight:500;line-height:1;white-space:nowrap}
+.character-try-again>span{width:calc(104 * var(--screen-scale));height:calc(104 * var(--screen-scale));min-width:82px;min-height:82px;border-radius:50%;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;display:grid;place-items:center;box-shadow:0 2px 10px #00000040}
+.character-try-again img{width:calc(40 * var(--screen-scale));height:calc(40 * var(--screen-scale));min-width:32px;min-height:32px}.character-try-again strong{font:inherit}
 .character-next-cta{width:calc(235 * var(--screen-scale));height:calc(96 * var(--screen-scale));min-width:180px;min-height:74px;border:0;border-radius:999px;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;color:#111;display:grid;place-items:center;padding:0 18px;font-size:clamp(32px,calc(42 * var(--screen-scale)),44px);font-weight:400;line-height:1.2;box-shadow:0 5px 12px #0003}
 .character-next-cta:active{transform:translateY(2px)}
 .character-next-cta:disabled{opacity:.4}

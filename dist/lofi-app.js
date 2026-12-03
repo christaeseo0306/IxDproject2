@@ -223,13 +223,13 @@ function sceneMarkup(stage=sceneStage()){if(demo&&stage>0){const id=({1:'19:1943
 }
 function fitScenes(){document.querySelectorAll('.figma-viewport').forEach(v=>{const b=v.parentElement.getBoundingClientRect();v.style.transform=`scale(${Math.min(b.width/1194,b.height/578)})`;});}
 window.addEventListener('resize',fitScenes);
-function voiceMarkup(){return `<div class="voice-area">${busy?`${bars()}<p class="voice-caption" role="status">${esc(busy)}</p><button class="text-button" data-action="cancel-listening">Cancel</button>`:`<button class="mic-button ${listening?'listening':''}" data-action="talk" aria-label="${listening?'Done talking':'Tap to talk'}" aria-pressed="${listening}"><img src="${asset('b66bd.svg')}" alt=""></button>${aiFailure?`<div class="ai-error" role="alert">${esc(aiFailure)}</div>`:''}<p class="voice-caption ${pending?'heard':''}" aria-live="polite">${esc(pending|| (listening?'I’m listening. Tap when you’re done.':'Tap to talk'))}</p>${pending?'<div class="voice-actions"><button class="primary" data-action="keep-answer">Keep it</button><button class="secondary" data-action="say-again">Say again</button></div>':''}`}</div>${!busy&&!pending&&!listening?`<div class="voice-small"><button class="text-button" data-action="hear">Hear again</button><button class="text-button" data-action="unsure">I don’t know yet</button>${allowTyping?'<button class="text-button" data-action="type">Type instead</button>':''}</div>${demo?'<div class="voice-small"><button class="demo-answer" data-action="sample-answer">Use sample answer</button></div>':''}`:''}`;}
+function voiceMarkup(){return `<div class="voice-area">${busy?`<button class="mic-button thinking" disabled aria-label="Thinking"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></button><p class="voice-caption" role="status">Hmm...</p><button class="text-button" data-action="cancel-listening">Cancel</button>`:`<button class="mic-button ${listening?'listening':''}" data-action="talk" aria-label="${listening?'Done talking':'Tap to talk'}" aria-pressed="${listening}"><img src="hifi-assets/voice-mic.svg" alt=""></button>${aiFailure?`<div class="ai-error" role="alert">${esc(aiFailure)}</div>`:''}<p class="voice-caption ${pending?'heard':''}" aria-live="polite">${esc(pending||(listening?'Listening...':aiFailure?'Say it again':'Your turn!'))}</p>${pending?'<div class="voice-actions"><button class="primary" data-action="keep-answer">Keep it</button><button class="secondary" data-action="say-again">Say it again</button></div>':''}`}</div>${!busy&&!pending&&!listening?`<div class="voice-small"><button class="text-button" data-action="hear">Hear again</button><button class="text-button" data-action="unsure">I don’t know yet</button>${allowTyping?'<button class="text-button" data-action="type">Type instead</button>':''}</div>${demo?'<div class="voice-small"><button class="demo-answer" data-action="sample-answer">Use sample answer</button></div>':''}`:''}`;}
 function renderCharacterVoice(prompt){
  const state=busy?'thinking':listening?'listening':pending||aiFailure?'try-again':'idle';
  const transcript=pending||(listening?'I’m listening…':'');
  const micIcon=`<img class="character-voice-mic-icon" src="hifi-assets/voice-mic.svg" alt="">`;
  const buttonInner=state==='thinking'?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':micIcon;
- const buttonLabel={idle:'Your turn!',listening:'Listening…',thinking:'Thinking…','try-again':'Try again'}[state];
+ const buttonLabel={idle:'Your turn!',listening:'Listening...',thinking:'Hmm...','try-again':'Say it again'}[state];
  const canContinue=state==='try-again'&&!!pending;
  main.innerHTML=`<section class="character-voice-layout is-${state}" aria-labelledby="questionText">
   <div class="character-question-bubble"><h1 id="questionText">${esc(prompt)}</h1></div>
@@ -237,7 +237,7 @@ function renderCharacterVoice(prompt){
   ${transcript?`<div class="character-transcript" aria-live="polite"><p>${esc(transcript)}</p></div>`:''}
   ${aiFailure?`<p class="character-voice-error" role="alert">I didn’t catch that. Let’s try once more.</p>`:''}
   ${state==='try-again'?`<div class="character-answer-actions">
-   <button class="character-try-again" data-action="talk">Try again</button>
+   <button class="character-try-again" data-action="talk"><span><img src="hifi-assets/voice-mic.svg" alt=""></span><strong>Say it again</strong></button>
    <button class="character-next-cta" data-action="${canContinue?'keep-answer':'talk'}" ${canContinue?'':'disabled'}>Next</button>
   </div>`:`<div class="character-voice-control">
    <span class="voice-pulse pulse-outer" aria-hidden="true"></span><span class="voice-pulse pulse-inner" aria-hidden="true"></span>
