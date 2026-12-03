@@ -101,7 +101,7 @@ async function aiFollow(text,event){
   let result;
   if(pair){
    if(!questionToken)throw new Error('Turn Question AI on again from the grown-up controls.');
-   const data=await requestContextualTurn(questionToken,{requestId:crypto.randomUUID(),adultRoleplay:true,history,event,currentQuestion:currentPrompt(),currentFocus:story.key,characterName:story.name,objectContext:confirmedObject,phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried,clarificationCount:aiClarifications,facts:story.facts,model:aiModel},aiAbort.signal);
+   const data=await requestContextualTurn(questionToken,{requestId:crypto.randomUUID(),adultRoleplay:true,history,event,currentQuestion:currentPrompt(),currentFocus:story.key,characterName:story.name,objectContext:confirmedObject,phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried,clarificationCount:aiClarifications,causeQuestionsAsked:story.history.filter(turn=>turn.key==='reason').length,facts:story.facts,model:aiModel},aiAbort.signal);
    result=data.turn;aiAllowance=data.allowance||aiAllowance;
   }else result=await requestAiTurn({adultRoleplay:true,history,event,currentQuestion:currentPrompt(),phase:story.worldDone?'story':'world',questionCount:story.count,retried:aiRetried},aiAbort.signal);
   if(epoch!==aiEpoch||screen!=='conversation')return;

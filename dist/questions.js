@@ -7,8 +7,8 @@ const RATINGS=['Fits','Too general','Leading','Already answered'];
 let state=null,token='',busy=false,exampleStep=0,knownStatus=null,requestErrorCount=0,costs=[],notes='';
 function blankFacts(){return Object.fromEntries(KEYS.map(k=>[k,'']));}
 function first(name){return `What is ${name||'your character'} like?`;}
-function fresh(name,model,mode){const q=first(name);return {name,model,mode,phase:'world',count:1,focus:'character',question:q,retried:false,drawn:false,personalityAsked:1,clarifications:0,facts:blankFacts(),history:[{role:'assistant',content:q}],messages:[{role:'assistant',text:q,question:true,id:crypto.randomUUID(),anchor:'',rating:''}],queued:null,complete:false};}
-function addQuestion(q,focus,anchor='',prepared=false){state.question=q;state.focus=focus;if(focus==='character'&&!state.drawn)state.personalityAsked++;state.messages.push({role:'assistant',text:q,question:true,id:crypto.randomUUID(),anchor,rating:'',...(prepared?{prepared:true}:{})});state.history.push({role:'assistant',content:q});}
+function fresh(name,model,mode){const q=first(name);return {name,model,mode,phase:'world',count:1,focus:'character',question:q,retried:false,drawn:false,personalityAsked:1,clarifications:0,causeQuestionsAsked:0,facts:blankFacts(),history:[{role:'assistant',content:q}],messages:[{role:'assistant',text:q,question:true,id:crypto.randomUUID(),anchor:'',rating:''}],queued:null,complete:false};}
+function addQuestion(q,focus,anchor='',prepared=false){state.question=q;state.focus=focus;if(focus==='character'&&!state.drawn)state.personalityAsked++;if(state.phase==='story'&&focus==='reason')state.causeQuestionsAsked++;state.messages.push({role:'assistant',text:q,question:true,id:crypto.randomUUID(),anchor,rating:'',...(prepared?{prepared:true}:{})});state.history.push({role:'assistant',content:q});}
 function error(text=''){$('error').textContent=text;$('error').hidden=!text;}
 function updateCosts(allowance){
  if(allowance)knownStatus={...knownStatus,...allowance};
@@ -53,7 +53,7 @@ function acceptTurn(request,turn){
 async function send(event='answer'){
  if(!state||state.mode!=='api'||busy||state.complete)return;
  const text=event==='unsure'?'I don’t know.':event==='skip'?'Skip this question.':$('answer').value.trim();if(!text)return;
- const request={requestId:crypto.randomUUID(),adultRoleplay:true,event,phase:state.phase,questionCount:state.count,currentQuestion:state.question,currentFocus:state.focus,characterName:state.name,model:state.model,retried:state.retried,drawn:state.drawn,personalityAsked:state.personalityAsked,clarificationCount:state.clarifications,facts:state.facts,history:[...state.history,{role:'user',content:text}]};
+ const request={requestId:crypto.randomUUID(),adultRoleplay:true,event,phase:state.phase,questionCount:state.count,currentQuestion:state.question,currentFocus:state.focus,characterName:state.name,model:state.model,retried:state.retried,drawn:state.drawn,personalityAsked:state.personalityAsked,clarificationCount:state.clarifications,causeQuestionsAsked:state.causeQuestionsAsked,facts:state.facts,history:[...state.history,{role:'user',content:text}]};
  busy=true;error();render();
  try{const data=await api('turn',request);const usage=data.turn.usage||null;costs.push({model:state.model,usage,estimatedUsd:estimateTextCost(usage,state.model)});acceptTurn(request,data.turn);$('answer').value='';updateCosts(data.allowance);}
  catch(e){requestErrorCount++;error(e.message+' No automatic retry was made. Check the allowance before sending again.');}
