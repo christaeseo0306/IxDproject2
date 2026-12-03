@@ -1,0 +1,22 @@
+.character-name-screen{background:#fffdf8;overflow:hidden}
+.character-name-screen .topbar,.character-name-screen .pair-status{display:none}
+.character-name-screen main{max-width:none;height:100dvh;padding:0}
+.character-name-layout{--name-scale:min(calc(100vw / 1180),calc(100dvh / 820));position:relative;width:100%;height:100%;min-height:620px;overflow:hidden;background:#fffdf8;color:#111}
+.character-name-layout::before{content:"";position:absolute;inset:0;background:url("hifi-assets/name-doodle-border.png") center/cover no-repeat;opacity:.3;pointer-events:none}
+.name-question-bubble{position:absolute;z-index:3;top:calc(105 * var(--name-scale));left:50%;width:calc(720 * var(--name-scale));height:calc(170 * var(--name-scale));transform:translateX(-50%);display:grid;place-items:center;padding:calc(20 * var(--name-scale)) calc(58 * var(--name-scale)) calc(34 * var(--name-scale));background:url("hifi-assets/question-bubble.svg") center/100% 100% no-repeat;text-align:center}
+.name-question-bubble h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(38px,calc(56 * var(--name-scale)),58px);font-weight:400;line-height:1;letter-spacing:-.02em}
+.name-character-cutout{position:absolute;z-index:2;top:calc(290 * var(--name-scale));left:50%;width:calc(389 * var(--name-scale));height:calc(371 * var(--name-scale));transform:translateX(-50%);display:grid;place-items:center}
+.name-character-cutout img.real-character{display:block;max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 9px #0002)}
+.name-character-cutout .sketch-sprite{transform:scale(.95)}
+.name-entry{position:absolute;z-index:4;top:calc(656 * var(--name-scale));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:calc(17 * var(--name-scale));margin:0}
+.name-input-paper{width:calc(477 * var(--name-scale));height:calc(84 * var(--name-scale));display:grid;place-items:center;background:url("hifi-assets/transcript-bubble.svg") center/100% 100% no-repeat;padding:calc(6 * var(--name-scale)) calc(48 * var(--name-scale)) calc(17 * var(--name-scale))}
+.name-input-paper input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#4d541f;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,calc(48 * var(--name-scale)),50px);font-weight:400;line-height:1;padding:0}
+.name-input-paper input:focus,.name-input-paper input:focus-visible{outline:0;box-shadow:none}
+.name-input-paper input::placeholder{color:#4d541f;opacity:.8}
+.name-next{width:calc(96 * var(--name-scale));height:calc(96 * var(--name-scale));min-width:72px;min-height:72px;border:0;border-radius:50%;background:#d6e83b url("hifi-assets/button-texture.png") center/cover;display:grid;place-items:center;padding:0;box-shadow:0 4px 10px #0002}
+.name-next img{width:50%;height:50%}
+.name-next:disabled{opacity:.35}
+.name-next:active:not(:disabled){transform:translateY(2px)}
+.name-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media(max-height:680px){.character-name-layout{min-height:560px}.name-question-bubble{top:34px}.name-character-cutout{top:200px;height:300px}.name-entry{top:auto;bottom:24px}}
+@media(max-width:760px){.name-question-bubble{width:86vw}.name-character-cutout{width:min(56vw,calc(389 * var(--name-scale)))}.name-entry{width:88vw;gap:12px}.name-input-paper{width:auto;flex:1}.name-next{flex:none}}
