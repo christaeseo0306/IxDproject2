@@ -1,0 +1,231 @@
+:root {
+  --curio-lime-50: #fafce8;
+  --curio-lime-100: #f2f8c6;
+  --curio-lime-300: #e3ef7a;
+  --curio-lime-500: #d6e83a;
+  --curio-lime-700: #a3b21a;
+  --curio-orange-50: #fff5e9;
+  --curio-orange-100: #fee3c2;
+  --curio-orange-300: #fbb65e;
+  --curio-orange-500: #f7941d;
+  --curio-orange-700: #c26f0b;
+  --curio-neutral-0: #fff;
+  --curio-neutral-50: #fffdf8;
+  --curio-neutral-100: #f1eee7;
+  --curio-neutral-200: #e2ded6;
+  --curio-neutral-400: #a8a49c;
+  --curio-neutral-600: #6b6862;
+  --curio-neutral-900: #111;
+  --curio-bg: #fffdf8;
+  --curio-surface: #fff;
+  --curio-surface-subtle: #f1eee7;
+  --curio-text: #111;
+  --curio-text-secondary: #6b6862;
+  --curio-border: #111;
+  --curio-border-subtle: #e2ded6;
+  --curio-action: #d6e83a;
+  --curio-action-soft: #f2f8c6;
+  --curio-ai: #f7941d;
+  --curio-ai-soft: #fff5e9;
+  --curio-radius-sm: 12px;
+  --curio-radius-md: 16px;
+  --curio-radius-lg: 24px;
+  --curio-radius-full: 999px;
+  --curio-shadow: 0 4px 12px rgb(17 17 17 / 14%);
+  font-family: "League Spartan", "Avenir Next", Avenir, system-ui, sans-serif;
+  color: var(--curio-text);
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "League Spartan", "Avenir Next", Avenir, system-ui, sans-serif;
+}
+
+body {
+  color: var(--curio-text);
+}
+
+h1,
+h2,
+h3,
+button,
+.primary,
+.secondary,
+.hifi-green-button {
+  font-weight: 600;
+}
+
+p,
+label,
+input,
+textarea,
+select {
+  font-weight: 400;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--curio-orange-500);
+  outline-offset: 3px;
+}
+
+.primary,
+.hifi-green-button,
+.drawing-done {
+  background-color: var(--curio-action);
+  color: var(--curio-text);
+}
+
+.primary,
+.secondary,
+.hifi-green-button {
+  min-height: 56px;
+  border-radius: var(--curio-radius-full);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.primary {
+  border-color: var(--curio-border);
+}
+
+.secondary {
+  border-color: var(--curio-border);
+  background: var(--curio-surface);
+  color: var(--curio-text);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.hifi-green-button[aria-disabled="true"] {
+  background: var(--curio-neutral-100);
+  border-color: var(--curio-neutral-200);
+  color: var(--curio-neutral-400);
+}
+
+.question-kicker,
+.message.ai .speaker,
+.mode-note,
+.ai-note,
+.operator-pill {
+  color: var(--curio-orange-700);
+}
+
+.mode-note,
+.ai-note,
+.message.ai,
+.child-question {
+  background-color: var(--curio-ai-soft);
+  border-color: var(--curio-orange-300);
+}
+
+.mode-switch {
+  border-color: var(--curio-orange-500);
+  background: var(--curio-ai-soft);
+  color: var(--curio-text);
+}
+
+.mode-switch[aria-pressed="true"] {
+  background: var(--curio-orange-500);
+  border-color: var(--curio-text);
+}
+
+.pair-card,
+.guide-card,
+.cost-panel,
+.table-wrap,
+.book-leaf,
+.heard-words,
+.word-note,
+dialog {
+  border-color: var(--curio-border-subtle);
+  border-radius: var(--curio-radius-lg);
+}
+
+.pair-card,
+.guide-card,
+.cost-panel,
+.table-wrap,
+.book-leaf,
+.heard-words,
+.word-note {
+  background-color: var(--curio-surface);
+}
+
+.quiet,
+.text-button,
+.lab-small,
+.speaker,
+.operator-pill,
+.hifi-privacy,
+.hifi-grownup-link,
+.hifi-back-link {
+  color: var(--curio-text-secondary);
+}
+
+.phase-tab.active,
+.stage-track .active {
+  border-color: var(--curio-text);
+  color: var(--curio-text);
+}
+
+.mic-button,
+.speak-button {
+  background-color: var(--curio-action);
+  color: var(--curio-text);
+  border: 2px solid var(--curio-text);
+}
+
+.mic-button.listening,
+.speak-button.listening {
+  background-color: var(--curio-orange-500);
+}
+
+.hifi-start,
+.hifi-pair-form h1,
+.hifi-tv-copy h1,
+.hifi-code-field .code-input,
+.hifi-code-display,
+.drawing-banner h1 {
+  font-family: "League Spartan", "Avenir Next", Avenir, system-ui, sans-serif;
+}
+
+.hifi-green-button {
+  background-color: var(--curio-action);
+  font-family: "League Spartan", "Avenir Next", Avenir, system-ui, sans-serif;
+}
+
+.drawing-banner h1 {
+  font-weight: 600;
+  line-height: 1.08;
+}
+
+.drawing-banner p,
+.voice-caption,
+.question-kicker,
+.hifi-privacy {
+  color: var(--curio-text-secondary);
+}
+
+@media (min-width: 1200px) {
+  .tv-body h1,
+  .tv-body .tv-question {
+    font-size: clamp(56px, 5vw, 90px);
+    line-height: 1.14;
+  }
+}
