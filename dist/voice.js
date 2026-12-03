@@ -40,8 +40,9 @@ export class VoiceRecorder{
    this.recorder.onerror=()=>{this.cleanup();reject(new Error('The microphone stopped. Please try again.'));};
    this.recorder.onstop=()=>{const blob=new Blob(this.chunks,{type:this.recorder.mimeType});this.chunks=[];this.cleanup();resolve(blob);};
   });
-  this.recorder.start();
+  this.recorder.start(600);
  }
+ snapshot(){return this.chunks.length?new Blob(this.chunks,{type:this.recorder?.mimeType||'audio/webm'}):null;}
  stop(){if(this.recorder?.state==='recording')this.recorder.stop();return this.promise;}
  cleanup(){clearTimeout(this.timer);this.stream?.getTracks().forEach(track=>track.stop());this.stream=null;}
  cancel(){if(this.recorder?.state==='recording')this.recorder.stop();this.chunks=[];this.cleanup();}
