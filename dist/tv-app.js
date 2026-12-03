@@ -9,12 +9,14 @@ const mic='<svg viewBox="0 0 32 40" aria-hidden="true"><rect x="10" y="2" width=
 const instructions={welcome:'Let’s make a story together.',intro:'Take a photo of a toy or an object.',capture:'Take a photo of your character.','photo-busy':'Finding your character…',confirm:'Is this your character?',draw:'Draw on your character.',name:'What is your character’s name?','world-ready':'Your world is ready. Let’s make the story.',review:'Is there anything you’d like to change?',ready:'Your story is ready to see.',paused:'Take your time. Your story can wait.'};
 function character(s,extra=''){return s?.character?`<img class="tv-character ${extra}" src="${esc(s.character)}" alt="${esc(s.story?.name||'Your character')}">`:'<span class="tv-default-character"><img src="sketch-assets/97839.svg" alt="Your character"></span>';}
 function stage(s){const f=s.story?.facts||{};return f.ending?4:f.action||f.detail?3:f.problem?2:f.place?1:0;}
+function previewCaption(s,n){const f=s.story?.facts||{},name=s.story?.name||'Your character';if(n===0)return `${name} is ready!`;if(n===1)return f.place||'';if(n===2)return f.problem||'';if(n===3)return f.detail||f.action||f.reason||'';return f.ending||f.consequence||'';}
 function scene(s,forced){
  const n=forced??stage(s),f=s.story?.facts||{};
  if(s.demo&&n>0){const key={1:'19:1943',2:'19:2052',3:'19:2528',4:'19:2592'}[n];return `<div class="tv-scene sketch-scene"><div class="figma-scene-holder"><div class="figma-viewport"><div class="figma-rotated">${SCENES[key].map(l=>`<div class="figma-layer" style="left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px"><div style="inset:${l.inset}"><img src="sketch-assets/${l.file}" alt=""></div></div>`).join('')}</div></div></div><span class="tv-sample">Sample scene</span></div>`;}
  const fly=n===3&&/\b(fly|flies|flying|flew)\b/i.test([f.action,f.detail].join(' '));
- const generated=s.background?.status==='ready'&&s.background.assetId?`<img class="tv-generated-background" src="/api/images/assets/${encodeURIComponent(s.background.assetId)}" alt="">`:'';
- return `<div class="tv-scene ${n>0?'has-world':''}">${generated}${n>0&&f.place?`<p class="tv-place">${esc(f.place)}</p>`:''}<div class="tv-character-wrap ${fly?'tv-flying':n===4?'tv-celebrate':''}">${character(s)}</div>${n>1&&f.problem&&n<4?`<p class="tv-story-caption">${esc(n===3?f.detail||f.action:f.problem)}</p>`:''}</div>`;
+ const generated=s.background?.status==='ready'&&s.background.assetId?`<img class="tv-generated-background" src="/api/images/assets/${encodeURIComponent(s.background.assetId)}" alt="AI-generated story environment">`:'';
+ const previewStatus=n>0&&!generated?`<div class="tv-ai-preview ${s.background?.status==='generating'?'is-generating':''}"><span></span><p>${s.background?.status==='generating'?'AI is painting this scene…':s.imageAi?'The AI scene preview will appear here.':'Turn on Image AI to create the scene preview.'}</p></div>`:'';
+ return `<div class="tv-scene tv-illustration ${n>0?'has-world':''}">${generated}${previewStatus}<div class="tv-character-wrap ${fly?'tv-flying':n===4?'tv-celebrate':''}">${character(s)}</div><p class="tv-story-caption">${esc(previewCaption(s,n))}</p></div>`;
 }
 function fit(){document.querySelectorAll('.figma-viewport').forEach(v=>{const b=v.parentElement.getBoundingClientRect();v.style.transform=`scale(${Math.min(b.width/1194,b.height/578)})`;});}
 window.addEventListener('resize',fit);
@@ -25,15 +27,17 @@ function renderWaiting(){
 }
 function renderStory(next){
  state=next;if(!state){renderWaiting();return;}
- const key=JSON.stringify([state.screen,state.introStep,state.prompt,state.story,state.character,state.feedback,state.bookPage,state.voiceAi]);
+ const key=JSON.stringify([state.screen,state.introStep,state.prompt,state.story,state.character,state.feedback,state.bookPage,state.voiceAi,state.imageAi,state.background]);
  if(key!==renderKey){
   renderKey=key;
   const s=state,world=!s.story.worldDone,book=s.screen==='book';
   let content;
-  if(s.feedback)content=`<section class="tv-feedback"><div class="tv-ack-character">${character(s)}</div><h1>${esc(s.feedback.title)}</h1>${s.feedback.text?`<p class="tv-answer">“${esc(s.feedback.text)}”</p>`:''}<p class="tv-helper">Your words are part of the story.</p></section>`;
+  const characterReady=!!(s.story?.drawn&&s.story?.facts?.character);
+  if(s.feedback)content=`<section class="tv-feedback">${characterReady?`<div class="tv-ack-character">${character(s)}</div>`:''}<h1>${esc(s.feedback.title)}</h1>${s.feedback.text?`<p class="tv-answer">“${esc(s.feedback.text)}”</p>`:''}<p class="tv-helper">${characterReady?'Your words are part of the story.':'Keep going on the iPad.'}</p></section>`;
   else if(book){const pages=storyPages(s.story),page=pages[s.bookPage-1];content=s.bookPage===0?`<section class="tv-book-cover">${character(s)}<p>Made by you</p><h1>${esc(s.story.name?s.story.name+'’s':'My')} Story</h1></section>`:`<section class="tv-book-page">${scene(s,page?.scene??4)}<div><p class="device-label">Page ${s.bookPage} of ${pages.length}</p><h1>${esc(page?.title||'Your story')}</h1><p class="tv-page-words">${esc(page?.text||'')}</p></div></section>`;}
-  else content=`<section class="tv-story ${s.screen==='paused'?'tv-paused':''}">${scene(s)}<h1 class="tv-question">${esc(s.screen==='conversation'?s.prompt:s.screen==='intro'&&s.introStep===0?'First, we need a character.':(s.screen==='draw'&&s.story?.name?`Draw on ${s.story.name}.`:instructions[s.screen])||'Your story is taking shape.')}</h1><div class="tv-response-status" id="tvResponseStatus"></div></section>`;
-  main.innerHTML=`<header class="tv-header"><span>little story lab</span><div class="tv-progress" aria-label="Story stage"><span class="${world?'active':''}">Build the world</span><span class="${!world?'active':''}">Make the story</span></div><span class="tv-room">TV · ${pair.code}</span></header>${content}${!soundEnabled?soundSetup():''}`;
+  else if(characterReady)content=`<section class="tv-preview-stage ${s.screen==='paused'?'tv-paused':''}">${scene(s)}</section>`;
+  else content=`<section class="tv-before-stage"><p>Keep creating on your iPad</p><h1>${esc(s.screen==='draw'?'Finish drawing your character.':s.screen==='conversation'?'Tell us about your character.':(instructions[s.screen]||'Your character will appear here soon.'))}</h1><div class="tv-response-status" id="tvResponseStatus"></div></section>`;
+  main.innerHTML=`${characterReady?'':`<header class="tv-header"><span>little story lab</span><div class="tv-progress" aria-label="Story stage"><span class="${world?'active':''}">Build the world</span><span class="${!world?'active':''}">Make the story</span></div><span class="tv-room">TV · ${pair.code}</span></header>`}${content}${!soundEnabled?soundSetup():''}`;
   bindSound();requestAnimationFrame(fit);
  }
  updateResponseStatus();

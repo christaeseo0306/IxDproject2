@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="108" height="108" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Path Node">
+<g id="Circle" filter="url(#filter0_d_0_68)">
+<circle cx="54" cy="54" r="31.5" fill="white" stroke-width="5" stroke="#E6E0D4"/>
+</g>
+<g id="Icon">
+<path id="Vector" d="M54 64C54 64 45.25 58.5 45.25 51.5C45.2615 50.4893 45.579 49.5057 46.1608 48.6791C46.7426 47.8525 47.5612 47.2216 48.5087 46.8697C49.4563 46.5177 50.4883 46.4613 51.4686 46.7077C52.4489 46.9541 53.3315 47.4918 54 48.25C54.6685 47.4918 55.5511 46.9541 56.5314 46.7077C57.5117 46.4613 58.5437 46.5177 59.4913 46.8697C60.4388 47.2216 61.2574 47.8525 61.8392 48.6791C62.421 49.5057 62.7385 50.4893 62.75 51.5C62.75 58.5 54 64 54 64Z" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A49C"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_68" x="12" y="14" width="84" height="84" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="4"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.18 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_68"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_68" result="shape"/>
+</filter>
+</defs>
+</svg>

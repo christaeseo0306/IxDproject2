@@ -243,8 +243,9 @@ dialog {
 /* Figma Primary CTA: one 96px height with three intentional widths. */
 .hifi-green-button,
 .character-next-cta,
-.paired-controller main .primary,
-.paired-controller dialog .primary {
+button.primary,
+a.primary,
+dialog .primary {
   width: 220px;
   max-width: 100%;
   height: 96px;
@@ -260,11 +261,11 @@ dialog {
 }
 
 .hifi-home-actions .hifi-green-button,
-.paired-controller .center-screen .primary,
-.paired-controller .capture-actions .primary,
-.paired-controller .name-form .primary,
-.paired-controller .preview-actions .primary,
-.paired-controller .transition .primary {
+.center-screen .primary,
+.capture-actions .primary,
+.name-form .primary,
+.preview-actions .primary,
+.transition .primary {
   width: 320px;
 }
 
@@ -274,6 +275,13 @@ dialog {
 }
 
 .character-next-cta {
+  width: 220px;
+}
+
+.primary.small,
+.button-row .primary,
+.feedback .primary,
+.book-navigation .primary {
   width: 220px;
 }
 
