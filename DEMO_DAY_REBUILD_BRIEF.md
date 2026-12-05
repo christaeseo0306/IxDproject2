@@ -1,4 +1,4 @@
-# Little Story Lab — Project Overview
+# Curio — Project Overview
 
 Updated: December 5, 2026  
 Repository: https://github.com/christaeseo0306/IxDproject2  
@@ -6,7 +6,7 @@ Final flow: https://www.figma.com/board/yEJXG6p5prhUcUbiTDNZjh/Research?node-id=
 
 ## Project Overview
 
-Little Story Lab is an interactive storytelling experience for children around age seven.
+Curio is an interactive storytelling experience for children around age seven.
 
 A child uses an iPad to scan a physical object, draw a face and limbs on it, turn it into a story character, and create a short story through conversation.
 
@@ -103,7 +103,7 @@ The selected espresso cup is separated from its background and shown as a cutout
 
 ### 3. Curio Style Transformation
 
-AI transforms the photographed object into the Little Story Lab Curio art style.
+AI transforms the photographed object into the Curio art style.
 
 The transformation must preserve the child's pen strokes, including the face, arms, legs, expression, and decorations. AI should restyle the object but should not redesign the child's drawing or add new character features.
 
